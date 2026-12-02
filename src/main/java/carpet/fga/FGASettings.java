@@ -48,6 +48,11 @@ public class FGASettings {
     /** FGA 自定义分类，会出现在 /carpet 菜单中作为可点击选项 */
     public static final String FGA = "FGA";
 
+    //#if MC == 26.2
+    //$$ @carpet.api.settings.Rule(categories = {FGA, FEATURE})
+    //$$ public static boolean quickCraftCrossBoxSort = false;
+    //#endif
+
     //#if MC >= 1.21.1
     @carpet.api.settings.Rule(categories = {FGA, FEATURE})
     public static boolean silentAutoEat = false;
