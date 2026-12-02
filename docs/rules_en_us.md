@@ -120,7 +120,7 @@ Allows [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) clients that s
 - Default: `false`
 - Options: `false`, `true`
 - Categories: `FGA`, `Feature`
-- Effective versions: `26.2` dedicated server
+- Effective versions: all supported 1.21.x and 26.x versions on dedicated servers
 
 If Server Sort Server is also installed on the server, it handles the shared channel.
 
