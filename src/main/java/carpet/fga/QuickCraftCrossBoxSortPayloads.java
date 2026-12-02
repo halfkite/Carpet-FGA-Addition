@@ -1,0 +1,117 @@
+package carpet.fga;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//#if MC >= 1.21.11
+//$$ import net.minecraft.resources.Identifier;
+//#else
+import net.minecraft.resources.ResourceLocation;
+//#endif
+import net.minecraft.world.entity.player.Inventory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+final class QuickCraftCrossBoxSortPayloads {
+    static final int BOX_SIZE = 27;
+    static final int INVENTORY_SIZE = Inventory.INVENTORY_SIZE;
+    private static final int MAX_PARTS_PER_CELL = 64;
+
+    private QuickCraftCrossBoxSortPayloads() {
+    }
+
+    record Target(int slot, int splitFrom, List<List<Contribution>> cells) {
+    }
+
+    record Contribution(int source, int count) {
+    }
+
+    record Request(List<Target> targets) implements CustomPacketPayload {
+        //#if MC >= 1.21.11
+        //$$ static final Type<Request> TYPE = new Type<>(Identifier.fromNamespaceAndPath("serversort", "sort_v1"));
+        //#else
+        static final Type<Request> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "sort_v1"));
+        //#endif
+        static final StreamCodec<FriendlyByteBuf, Request> CODEC = StreamCodec.of(Request::write, Request::read);
+
+        private static void write(FriendlyByteBuf buffer, Request request) {
+            buffer.writeVarInt(request.targets.size());
+            for (Target target : request.targets) {
+                buffer.writeVarInt(target.slot);
+                buffer.writeVarInt(target.splitFrom + 1);
+                for (List<Contribution> cell : target.cells) {
+                    buffer.writeVarInt(cell.size());
+                    for (Contribution part : cell) {
+                        buffer.writeVarInt(part.source);
+                        buffer.writeVarInt(part.count);
+                    }
+                }
+            }
+        }
+
+        private static Request read(FriendlyByteBuf buffer) {
+            int boxCount = readSize(buffer, INVENTORY_SIZE);
+            List<Target> targets = new ArrayList<>(boxCount);
+            for (int box = 0; box < boxCount; box++) {
+                int slot = buffer.readVarInt();
+                int splitFrom = buffer.readVarInt() - 1;
+                List<List<Contribution>> cells = new ArrayList<>(BOX_SIZE);
+                for (int cell = 0; cell < BOX_SIZE; cell++) {
+                    int partCount = readSize(buffer, MAX_PARTS_PER_CELL);
+                    if (partCount == 0) {
+                        cells.add(List.of());
+                        continue;
+                    }
+                    List<Contribution> parts = new ArrayList<>(partCount);
+                    for (int part = 0; part < partCount; part++) {
+                        parts.add(new Contribution(buffer.readVarInt(), buffer.readVarInt()));
+                    }
+                    cells.add(parts);
+                }
+                targets.add(new Target(slot, splitFrom, cells));
+            }
+            return new Request(targets);
+        }
+
+        private static int readSize(FriendlyByteBuf buffer, int max) {
+            int size = buffer.readVarInt();
+            if (size < 0 || size > max) {
+                throw new IllegalArgumentException("Invalid serversort v1 list length: " + size);
+            }
+            return size;
+        }
+
+        @Override
+        public Type<Request> type() {
+            return TYPE;
+        }
+    }
+
+    record Result(byte status, int emptied, int remaining, int moves) implements CustomPacketPayload {
+        static final byte OK = 0;
+        static final byte MISMATCH = 1;
+        static final byte INVALID = 2;
+        static final byte BUSY = 3;
+        //#if MC >= 1.21.11
+        //$$ static final Type<Result> TYPE = new Type<>(Identifier.fromNamespaceAndPath("serversort", "result_v1"));
+        //#else
+        static final Type<Result> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "result_v1"));
+        //#endif
+        static final StreamCodec<FriendlyByteBuf, Result> CODEC = StreamCodec.of((buffer, result) -> {
+            buffer.writeByte(result.status);
+            buffer.writeVarInt(result.emptied);
+            buffer.writeVarInt(result.remaining);
+            buffer.writeVarInt(result.moves);
+        }, buffer -> new Result(buffer.readByte(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt()));
+
+        static Result status(byte status) {
+            return new Result(status, 0, 0, 0);
+        }
+
+        @Override
+        public Type<Result> type() {
+            return TYPE;
+        }
+    }
+}

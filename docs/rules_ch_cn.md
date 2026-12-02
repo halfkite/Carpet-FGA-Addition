@@ -110,6 +110,18 @@ false 使用被操控者的命令权限<br>
 
 ## 假人与通用功能
 
+### 跨盒整理(quickCraftCrossBoxSort)
+
+允许支持服务端跨盒整理的 [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) 客户端，在玩家背包界面使用聚盒和纯盒模式。独立服务端校验整理方案，再写回玩家背包。客户端无需安装 FGA。整理后按服务端生效的背包堆叠上限合并空盒，兼容 Carpet 的 `stackableShulkerBoxes`。
+
+- 类型：`布尔`
+- 默认值：`false`
+- 参考选项：`false`、`true`
+- 分类：`FGA`、`特性`
+- 生效版本：当前支持的 1.21.x 和 26.x 独立服务端
+
+如果服务端同时安装 Server Sort Server，则由该模组处理同一通道。
+
 ### 轻松放置实体(quickCraftEasyPlaceEntities)
 
 允许 [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) 客户端请求放置投影实体；服务端负责校验距离、实体数据和材料，并在成功生成时扣除材料

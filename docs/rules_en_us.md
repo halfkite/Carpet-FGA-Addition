@@ -112,6 +112,18 @@ Controls whether a possession session may start or remain active while the contr
 
 ## Fake players and general features
 
+### QuickCraft Cross-Box Sorting(quickCraftCrossBoxSort)
+
+Allows [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) clients that support server-side cross-box sorting to use grouped and pure-box sorting in the player inventory screen. The dedicated server validates the layout before writing back to the player inventory. FGA is optional on the client. Empty boxes merge up to the server inventory stack limit, including the `stackableShulkerBoxes` Carpet rule.
+
+- Type: `Boolean`
+- Default: `false`
+- Options: `false`, `true`
+- Categories: `FGA`, `Feature`
+- Effective versions: all supported 1.21.x and 26.x versions on dedicated servers
+
+If Server Sort Server is also installed on the server, it handles the shared channel.
+
 ### QuickCraft Easy Place Entities(quickCraftEasyPlaceEntities)
 
 Allows [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) clients to request placement of projected entities; the server validates reach, entity data, and materials, then consumes materials only after a successful spawn

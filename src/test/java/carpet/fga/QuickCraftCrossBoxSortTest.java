@@ -1,0 +1,134 @@
+package carpet.fga;
+
+import io.netty.buffer.Unpooled;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
+//#if MC >= 26.1.2
+//$$ import net.minecraft.core.registries.BuiltInRegistries;
+//$$ import net.minecraft.data.registries.VanillaRegistries;
+//#endif
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import carpet.fga.QuickCraftCrossBoxSortPayloads.Contribution;
+import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
+import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
+import carpet.fga.QuickCraftCrossBoxSortPayloads.Target;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+final class QuickCraftCrossBoxSortTest {
+    @BeforeAll
+    static void bootstrap() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        //#if MC >= 26.3
+        //$$ BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createWorldLookup())
+        //$$         .forEach(pending -> pending.apply());
+        //#elseif MC >= 26.1.2
+        //$$ BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(VanillaRegistries.createLookup())
+        //$$         .forEach(pending -> pending.apply());
+        //#endif
+    }
+
+    @Test
+    void wireLayoutMatchesServerSortV1() {
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            buffer.writeVarInt(1).writeVarInt(2).writeVarInt(4);
+            buffer.writeVarInt(1).writeVarInt(27).writeVarInt(12);
+            for (int cell = 1; cell < 27; cell++) {
+                buffer.writeVarInt(0);
+            }
+            assertEquals(new Request(List.of(target(2, 3, new Contribution(27, 12)))), Request.CODEC.decode(buffer));
+            assertEquals(0, buffer.readableBytes());
+
+            Result.CODEC.encode(buffer, new Result(Result.OK, 1, 2, 128));
+            assertEquals(0, buffer.readUnsignedByte());
+            assertEquals(1, buffer.readVarInt());
+            assertEquals(2, buffer.readVarInt());
+            assertEquals(128, buffer.readVarInt());
+            assertEquals(0, buffer.readableBytes());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void pureLayoutSplitsAnExistingStackAndKeepsItemCounts() {
+        var inventory = NonNullList.withSize(36, ItemStack.EMPTY);
+        inventory.set(0, box(new ItemStack(Items.STONE, 12), new ItemStack(Items.DIRT, 8)));
+        inventory.set(9, new ItemStack(Items.SHULKER_BOX, 5));
+        Request layout = new Request(List.of(
+                target(0, -1, new Contribution(0, 12)),
+                target(10, 9, new Contribution(1, 8))
+        ));
+
+        assertEquals(new Result(Result.OK, 0, 2, 1), QuickCraftCrossBoxSort.apply(inventory, layout));
+        assertEquals(12, inventory.get(0).get(DataComponents.CONTAINER).copyOne().getCount());
+        ItemStack dirt = inventory.get(10).get(DataComponents.CONTAINER).copyOne();
+        assertTrue(dirt.is(Items.DIRT));
+        assertEquals(8, dirt.getCount());
+        assertEquals(4, inventory.get(9).getCount());
+    }
+
+    @Test
+    void emptyBoxesOnlyMergeUpToTheServerItemLimit() {
+        for (int limit : new int[]{1, 2}) {
+            var inventory = NonNullList.withSize(36, ItemStack.EMPTY);
+            for (int slot = 0; slot < 3; slot++) {
+                ItemStack box = box(new ItemStack(Items.STONE, 1));
+                box.set(DataComponents.MAX_STACK_SIZE, limit);
+                inventory.set(slot, box);
+            }
+            Request layout = new Request(List.of(
+                    target(0, -1, new Contribution(0, 1), new Contribution(27, 1), new Contribution(54, 1)),
+                    target(1, -1),
+                    target(2, -1)
+            ));
+
+            assertEquals(new Result(Result.OK, 2, 1, 2), QuickCraftCrossBoxSort.apply(inventory, layout));
+            assertEquals(limit, inventory.get(1).getCount());
+            assertEquals(2 - limit, inventory.get(2).getCount());
+        }
+    }
+
+    @Test
+    void preservesBoxesWithItemsBeyondTheV1Layout() {
+        var inventory = NonNullList.withSize(36, ItemStack.EMPTY);
+        var extendedContents = NonNullList.withSize(54, ItemStack.EMPTY);
+        extendedContents.set(27, new ItemStack(Items.STONE));
+        ItemStack extended = box(extendedContents.toArray(ItemStack[]::new));
+        inventory.set(0, extended.copy());
+        inventory.set(1, box(new ItemStack(Items.DIRT)));
+        Request layout = new Request(List.of(target(0, -1, new Contribution(27, 1)), target(1, -1)));
+
+        assertEquals(Result.MISMATCH, QuickCraftCrossBoxSort.apply(inventory, layout).status());
+        assertTrue(ItemStack.matches(extended, inventory.get(0)));
+        assertEquals(1, inventory.get(1).get(DataComponents.CONTAINER).copyOne().getCount());
+    }
+
+    private static Target target(int slot, int splitFrom, Contribution... firstCell) {
+        List<List<Contribution>> cells = new ArrayList<>(Collections.nCopies(27, List.of()));
+        cells.set(0, List.of(firstCell));
+        return new Target(slot, splitFrom, cells);
+    }
+
+    private static ItemStack box(ItemStack... cells) {
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(cells)));
+        return box;
+    }
+}

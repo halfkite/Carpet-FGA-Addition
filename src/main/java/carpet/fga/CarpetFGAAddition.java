@@ -20,6 +20,7 @@ public class CarpetFGAAddition implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        QuickCraftCrossBoxSortServer.register();
         //#if MC == 26.3
         //$$ PlayerSortInventoryApi.register();
         //#endif
