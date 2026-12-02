@@ -48,7 +48,7 @@
 //$$                     pending.join();
 //$$                     int previous = phase - 1;
 //$$                     boolean enabled = previous % 5 == 1 || previous % 5 == 3;
-//$$                     var input = previous < 5 ? Items.GLOWSTONE : Items.OAK_LOG;
+//$$                     var input = previous < 5 ? Items.GLOWSTONE : Items.STRIPPED_POPLAR_LOG;
 //$$                     int visible = client.level.recipeAccess().stonecutterRecipes().selectByInput(new ItemStack(input)).size();
 //$$                     if (enabled ? visible == 0 : visible != 0) fail("client visible recipes=" + visible + ", phase=" + previous);
 //$$                     if (!enabled && client.player.containerMenu instanceof StonecutterMenu) fail("stale client stonecutter menu");
@@ -70,7 +70,7 @@
 //$$             pending = server.submit(() -> {
 //$$                 var player = server.getPlayerList().getPlayers().getFirst();
 //$$                 String rule = current < 5 ? "lightSourceStonecuttingRecipes" : "woodStonecuttingRecipes";
-//$$                 var input = current < 5 ? Items.GLOWSTONE : Items.OAK_LOG;
+//$$                 var input = current < 5 ? Items.GLOWSTONE : Items.STRIPPED_POPLAR_LOG;
 //$$                 var previousMenu = player.containerMenu;
 //$$                 int beforeInput = player.getInventory().countItem(input);
 //$$                 server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "carpet " + rule + " " + enabled);
@@ -90,13 +90,14 @@
 //$$                     level.setBlockAndUpdate(position, Blocks.STONECUTTER.defaultBlockState());
 //$$                     player.openMenu(new SimpleMenuProvider((id, inventory, who) -> new StonecutterMenu(id, inventory,
 //$$                             access), Component.literal("FGA issue26 test")));
-//$$                     player.containerMenu.getSlot(0).set(new ItemStack(current < 5 ? Items.GLOWSTONE : Items.OAK_LOG));
+//$$                     player.containerMenu.getSlot(0).set(new ItemStack(input));
 //$$                     StonecutterMenu menu = (StonecutterMenu) player.containerMenu;
 //$$                     int selection = current < 5 ? 0 : java.util.stream.IntStream.range(0, menu.getVisibleRecipes().size())
 //$$                             .filter(i -> menu.getVisibleRecipes().entries().get(i).recipe().recipe().orElseThrow()
-//$$                                     .id().identifier().getPath().contains("_to_oak_planks_"))
-//$$                             .findFirst().orElseThrow(() -> new AssertionError("oak plank recipe missing"));
+//$$                                     .id().identifier().getPath().equals("stripped_poplar_log_to_poplar_shelf_from_wood_stonecutting"))
+//$$                             .findFirst().orElseThrow(() -> new AssertionError("poplar shelf recipe missing"));
 //$$                     menu.clickMenuButton(player, selection);
+//$$                     if (current >= 5 && !menu.getSlot(1).getItem().is(Items.POPLAR_SHELF)) fail("missing poplar shelf preview");
 //$$                 }
 //$$                 return null;
 //$$             });

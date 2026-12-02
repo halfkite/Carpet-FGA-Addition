@@ -231,6 +231,9 @@ processResources {
             if (mcVersion >= 1_21_04) {
                 woodFamilies.pale_oak = [inputs: ['pale_oak_log', 'pale_oak_wood', 'stripped_pale_oak_log', 'stripped_pale_oak_wood'], planks: 'pale_oak_planks', button: 'pale_oak_button', stairs: 'pale_oak_stairs', slab: 'pale_oak_slab', pressure: 'pale_oak_pressure_plate', sign: 'pale_oak_sign', trapdoor: 'pale_oak_trapdoor', door: 'pale_oak_door', fence: 'pale_oak_fence', gate: 'pale_oak_fence_gate', boat: 'pale_oak_boat']
             }
+            if (mcVersion == 26_03_00) {
+                woodFamilies.poplar = [inputs: ['poplar_log', 'poplar_wood', 'stripped_poplar_log', 'stripped_poplar_wood'], planks: 'poplar_planks', button: 'poplar_button', stairs: 'poplar_stairs', slab: 'poplar_slab', pressure: 'poplar_pressure_plate', sign: 'poplar_sign', trapdoor: 'poplar_trapdoor', door: 'poplar_door', fence: 'poplar_fence', gate: 'poplar_fence_gate', boat: 'poplar_boat']
+            }
 
             def writeWoodRecipe = { String input, String output, int count ->
                 def ingredient = mcVersion >= 1_21_02
@@ -246,6 +249,7 @@ processResources {
                         groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(recipe)) + System.lineSeparator())
             }
 
+            def shelfInputOverrides = [bamboo: 'stripped_bamboo_block', crimson: 'stripped_crimson_stem', warped: 'stripped_warped_stem']
             woodFamilies.each { family, definition ->
                 definition.inputs.eachWithIndex { String input, int index ->
                     if (index == 0 && !['bamboo', 'crimson', 'warped'].contains(family)) {
@@ -297,6 +301,10 @@ processResources {
                 writeWoodRecipe(definition.planks, definition.stairs, 1)
                 writeWoodRecipe(definition.planks, definition.slab, 2)
                 if (family == 'bamboo') writeWoodRecipe('bamboo', 'bamboo_block', 1)
+                if (mcVersion >= 1_21_09) {
+                    def shelfInput = shelfInputOverrides[family] ?: "stripped_${family}_log"
+                    writeWoodRecipe(shelfInput, "${family}_shelf", 1)
+                }
             }
         }
     }

@@ -796,6 +796,8 @@ Minecraft 26.1.2, 26.2 and 26.3 already provide vanilla deepslate stonecutting r
 
 Allows wood products to be crafted in the stonecutter
 
+From Minecraft `1.21.9`, 1 matching stripped log, stripped stem, or block of stripped bamboo yields 1 shelf, with poplar products available from `26.3`
+
 Changing this rule closes open stonecutter menus and returns their inputs to refresh recipes and clear stale output previews
 
 - Type: `Boolean`
