@@ -344,7 +344,8 @@
         //$$ "DialogWarningServerCommonPacketListenerMixin",
         //$$ "DialogWarningServerConfigurationPacketListenerMixin"
         //#endif
-        //#if MC == 1.20.1 || MC >= 1.21.1 && MC <= 1.21.5
+        // 2026-12-05T20:55+08:00 重构：26.3 从同一个双参数 send 入口发出登录和重生包
+        //#if MC == 1.20.1 || MC >= 1.21.1 && MC <= 1.21.5 || MC == 26.3
         ,"ClientDimensionIdPacketMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3

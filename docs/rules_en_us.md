@@ -438,7 +438,7 @@ Maps the client-visible IDs of the Overworld, Nether, and End to separate minima
 - Default: `[overworld,the_nether,the_end]`
 - Options: `Three client dimension IDs`
 - Categories: `FGA`, `Feature`
-- Effective versions: `1.21+`
+- Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `26.3`
 
 ### Remove Command Confirmation Warning(removeDialogWarning)
 
