@@ -178,8 +178,13 @@ public final class DeathDropPreStackManager {
         ItemEntity copy = FGACompat.createItemEntity(FGACompat.level(source), source.getX(), source.getY(), source.getZ(), stack,
                 source.getDeltaMovement().x, source.getDeltaMovement().y, source.getDeltaMovement().z);
         FGACompat.copyRotation(source, copy);
-        ((ItemEntityAccessor) copy).carpetFga$setPickupDelay(
-                ((ItemEntityAccessor) source).carpetFga$getPickupDelay());
+        int pickupDelay = ((ItemEntityAccessor) source).carpetFga$getPickupDelay();
+        //#if MC == 26.3
+        //$$ // 2026-12-05T21:31+08:00 重构：用原版公开方法为拆出的物品保留相同的拾取延迟
+        //$$ copy.setPickUpDelay(pickupDelay);
+        //#else
+        ((ItemEntityAccessor) copy).carpetFga$setPickupDelay(pickupDelay);
+        //#endif
         return copy;
     }
 

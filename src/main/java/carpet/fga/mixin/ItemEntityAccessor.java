@@ -10,7 +10,9 @@ public interface ItemEntityAccessor {
     @Accessor("pickupDelay")
     int carpetFga$getPickupDelay();
 
+    //#if MC < 26.3
     @Accessor("pickupDelay")
     void carpetFga$setPickupDelay(int pickupDelay);
+    //#endif
 }
 //#endif
