@@ -33,8 +33,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.concurrent.CompletableFuture;
 
+//#if MC == 26.3
+//$$ // 2026-12-05T23:05+08:00 重构：两种原版生成器共用 buildTerrain 的虚空判定和按区块重生成例外
+//$$ @Mixin({NoiseBasedChunkGenerator.class, FlatLevelSource.class})
+//#else
 @Mixin(NoiseBasedChunkGenerator.class)
+//#endif
 public abstract class NoiseBasedChunkGeneratorVoidMixin {
+    //#if MC == 26.3
+    //$$ @org.spongepowered.asm.mixin.Unique
+    //#endif
     private static boolean voiding(ChunkAccess chunk){
         //#if MC >= 1.21 && MC <= 26.3
         return FGASettings.voidWorldGeneration&&!TerrainRegenerationManager.forceNormalGeneration(chunk);

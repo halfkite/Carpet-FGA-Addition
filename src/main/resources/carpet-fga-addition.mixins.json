@@ -114,7 +114,7 @@
         ,"NoiseBasedChunkGeneratorVoidMixin",
         "ChunkGeneratorVoidDecorationMixin"
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC < 26.3
         ,"FlatLevelSourceVoidMixin"
         //#endif
         //#if MC >= 1.20.1
