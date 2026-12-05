@@ -1,5 +1,11 @@
 # Minecraft 版本适配记录
 
+## 2026-12-05 背包堆叠上限清理（26.3）
+
+- `26.3` 的玩家背包继承原版 `Container.getMaxStackSize(ItemStack)`，由已注册的 `ContainerStackLimitMixin` 处理。本次将旧背包 Mixin 的源码条件从 `MC <= 26.3` 收窄为 `MC < 26.3`，仅从 26.3 成品移除未注册的类
+- 背包与容器仍分别读取各自的堆叠上限，沿用已有客户端要求、规则和配置格式。本次仅适配 26.3
+- 26.3 完整构建和 127 个自动测试通过，归档 `mod-builds/20261205-203346/`。旧包和新包的隔离服均通过默认值、背包 256、箱子 128、关闭后重开、独立重置、不可堆叠物品和单槽 200 个石头检查。成品注册数均为 156
+
 ## 2026-12-05 假人预加载移除未启用路径的反射（26.3）
 
 - `fakePlayerProfilePreload` 在 `26.3` 继续通过 `PlayerCommandMixin` 预加载 `/player … spawn`。Carpet 直接生成和 ORG 生成继续由调用方完成，FGA 成品省去未注册的 `EntityPlayerMPFakeMixin`、命令透传计数以及读取 ORG 回调的反射

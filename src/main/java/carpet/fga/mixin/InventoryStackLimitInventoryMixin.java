@@ -1,4 +1,5 @@
-//#if MC <= 26.3
+// 2026-12-05T20:31+08:00 重构：26.3 的 Inventory 继承 Container 的堆叠上限，沿用已注册的 ContainerStackLimitMixin
+//#if MC < 26.3
 package carpet.fga.mixin;
 
 import carpet.fga.FGASettings;
