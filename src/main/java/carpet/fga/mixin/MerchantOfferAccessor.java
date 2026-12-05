@@ -14,9 +14,12 @@ public interface MerchantOfferAccessor {
     @Mutable
     void carpetFga$setBaseCostA(ItemCost value);
 
+    // 2026-12-05T22:57+08:00 重构：26.3 的交易规则只改主价格和结果，第二付款槽保留原版 final
+    //#if MC < 26.3
     @Accessor("costB")
     @Mutable
     void carpetFga$setCostB(java.util.Optional<ItemCost> value);
+    //#endif
 
     @Accessor("result")
     @Mutable
