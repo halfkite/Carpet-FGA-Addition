@@ -128,10 +128,13 @@
         //$$ "ModernVillagerTradeMixin",
         //$$ "ModernVillagerProfessionMixin"
         //#endif
-        //#if MC >= 1.20.1 && MC <= 26.2
+        // 2026-12-05T20:40+08:00 重构：26.3 的普通幼体和蝌蚪仍分别更新年龄，两条路径均需注册
+        //#if MC >= 1.20.1 && MC <= 26.3
         ,"AgeableMobNoGrowthMixin",
-        "TadpoleNoGrowthMixin",
-        "WorkAtComposterNoBreadMixin",
+        "TadpoleNoGrowthMixin"
+        //#endif
+        //#if MC >= 1.20.1 && MC <= 26.2
+        ,"WorkAtComposterNoBreadMixin",
         "VillagerUpgradeWhileTradingMixin"
         //#endif
         //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
