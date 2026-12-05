@@ -334,7 +334,9 @@
         //#endif
         //#if MC <= 26.3
         ,"ItemEntityMixin",
+        //#if MC < 26.3
         "ItemEntityAccessor",
+        //#endif
         "HopperBlockEntityMixin",
         "ServerLevelMixin"
         //#endif

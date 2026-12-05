@@ -1,4 +1,4 @@
-//#if MC <= 26.3
+//#if MC < 26.3
 package carpet.fga.mixin;
 
 import net.minecraft.world.entity.item.ItemEntity;
@@ -10,9 +10,7 @@ public interface ItemEntityAccessor {
     @Accessor("pickupDelay")
     int carpetFga$getPickupDelay();
 
-    //#if MC < 26.3
     @Accessor("pickupDelay")
     void carpetFga$setPickupDelay(int pickupDelay);
-    //#endif
 }
 //#endif

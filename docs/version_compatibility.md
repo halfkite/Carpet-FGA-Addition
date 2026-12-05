@@ -1,5 +1,10 @@
 # Minecraft 版本适配记录
 
+## 2026-12-05 掉落物拆堆复用 Carpet 的拾取延迟接口（26.3）
+
+- `MC == 26.3` 的 `preStackDroppedItems` 通过 Carpet 的 `ItemEntityInterface.getPickupDelayCM()` 读取剩余拾取刻数，再用原版 setter 写入拆出的物品。26.3 移除 FGA 的 `ItemEntityAccessor` 类和登记。其他版本沿用原访问器。此功能仅需服务端安装
+- 26.3 完整构建和 127 项自动测试通过，归档 `mod-builds/20261205-223628/`。旧包、新包在隔离服分别按关、开、关验证 64 个物品的边界和 130 个物品的拆分结果，核对 0、10、37、32767 刻、实际拾取以及速度和朝向。成品登记 156 个 Mixin
+
 ## 2026-12-05 合并植物与方块的存活判定（26.3）
 
 - `MC == 26.3` 的 `resilientPlants` 与 `resilientBlocks` 共用原有 `canSurvive` 钩子，移除 `ResilientPlantBlockStateMixin`。植物规则在世界生成期间继续使用原版支撑判定；方块名单继续对配置的方块生效。放置和邻块更新的其他钩子继续依照方块规则。仅涉及 26.3 的服务端规则实现
