@@ -44,16 +44,22 @@ public class PlayerCommandMixin {
             CommandContext<CommandSourceStack> context, CallbackInfoReturnable<Integer> cir) {
         if (FakePlayerProfilePreloadManager.interceptCommandSpawn(context)) {
             cir.setReturnValue(1);
-        } else {
+        }
+        //#if MC != 26.3
+        else {
             FakePlayerProfilePreloadManager.beginCommandPassthrough();
         }
+        //#endif
     }
 
+    // 2026-12-05T20:00+08:00 重构：只有同时拦截直接生成的旧路径才需要在命令返回时清理标记
+    //#if MC != 26.3
     @Inject(method = "spawn", at = @At("RETURN"), remap = false)
     private static void carpetFga$finishCommandFakePlayerProfile(
             CommandContext<CommandSourceStack> context, CallbackInfoReturnable<Integer> cir) {
         FakePlayerProfilePreloadManager.endCommandPassthrough();
     }
+    //#endif
     //#endif
 
     // Carpet 1.20+ 才有 maxNameLength；更早版本保持原版/Carpet 默认名字长度。

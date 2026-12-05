@@ -201,6 +201,8 @@ controlled：仅保护与 `/villagerPerformance wanderingTrader` 的命名名单
 
 ### 假人档案预加载(fakePlayerProfilePreload)
 
+在 26.3 中，此规则作用于 `/player <名称> spawn` 命令，模组直接生成假人时仍由调用方处理档案和生成回调
+
 在召唤假人前异步查询玩家档案，避免正版验证请求阻塞服务端主线程<br>
 always：每次召唤假人前都异步预加载档案<br>
 adaptive：第一次召唤保持原行为；30 秒内第二次召唤开启 2 分钟预加载窗口，窗口内每次召唤都会重置剩余时间
