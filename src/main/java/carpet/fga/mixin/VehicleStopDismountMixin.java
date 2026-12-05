@@ -4,7 +4,6 @@ import carpet.fga.VehicleStopManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
-import net.minecraft.world.entity.vehicle.Boat;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,7 +24,8 @@ public abstract class VehicleStopDismountMixin {
                 //#else
                 //$$ ? (!vehicle.getPassengers().isEmpty() && vehicle.getPassengers().get(0) == passenger)
                 //#endif
-                : vehicle instanceof Boat && vehicle.getControllingPassenger() == passenger;
+                // 2026-12-05T20:37+08:00 重构：移除乘客前用急停管理器的船类型判断识别驾驶者
+                : VehicleStopManager.isBoat(vehicle) && vehicle.getControllingPassenger() == passenger;
         carpetFga$departingDriver = driver && passenger instanceof ServerPlayer player
                 ? player : null;
     }

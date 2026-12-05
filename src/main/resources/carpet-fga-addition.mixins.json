@@ -103,14 +103,12 @@
         "StringReaderUnicodeSupportMixin",
         "EntityTypeDimensionsMixin",
         "VillagerBreedingMixin"
-        //#if MC >= 1.16.5 && MC <= 26.2
-        ,"VehicleStopDismountMixin",
-        "NoiseBasedChunkGeneratorVoidMixin",
-        "ChunkGeneratorVoidDecorationMixin"
+        //#if MC >= 1.16.5 && MC <= 26.3
+        ,"VehicleStopDismountMixin"
         //#endif
-        //#if MC >= 26.3
-        //$$ ,"NoiseBasedChunkGeneratorVoidMixin",
-        //$$ "ChunkGeneratorVoidDecorationMixin"
+        //#if MC >= 1.16.5
+        ,"NoiseBasedChunkGeneratorVoidMixin",
+        "ChunkGeneratorVoidDecorationMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"FlatLevelSourceVoidMixin"
