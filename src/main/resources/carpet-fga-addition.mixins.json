@@ -166,8 +166,10 @@
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"EnchantmentMaxLevelMixin",
-        "AnvilMenuEnchantmentAdditionMixin",
-        "ItemCombinerMenuAccessor"
+        "AnvilMenuEnchantmentAdditionMixin"
+        //#if MC < 26.3
+        ,"ItemCombinerMenuAccessor"
+        //#endif
         //#endif
         //#if MC >= 1.20.1 && MC <= 26.3
         ,"ResilientPlantBlockStateMixin",
