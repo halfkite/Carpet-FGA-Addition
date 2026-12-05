@@ -3,11 +3,15 @@ package carpet.fga.mixin;
 
 import carpet.fga.FGASettings;
 import carpet.fga.NewFeatureOptions;
+//#if MC < 26.3
 import net.minecraft.tags.FluidTags;
+//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 //#if MC >= 26.1
+//#if MC < 26.3
 //$$ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+//#endif
 //$$ import net.minecraft.world.entity.vehicle.minecart.Minecart;
 //#else
 import net.minecraft.world.entity.vehicle.Boat;
@@ -25,19 +29,19 @@ public abstract class PlayerVehicleCapacityMixin {
         int limit = NewFeatureOptions.capacity(FGASettings.playerVehicleCapacity);
         if (limit == 0 || !(passenger instanceof Player)) return;
         Entity vehicle = (Entity) (Object) this;
-//#if MC >= 26.1
-//$$         if (vehicle instanceof Minecart cart) {
-//$$             cir.setReturnValue(cart.getPassengers().size() < limit);
-//$$         } else if (vehicle instanceof AbstractBoat boat) {
-//$$             cir.setReturnValue(boat.getPassengers().size() < limit && !boat.isEyeInFluid(FluidTags.WATER));
-//$$         }
-//#else
+        // 2026-12-05T19:40+08:00 重构：26.3 的可乘坐矿车沿用 Entity 的判断，船在 AbstractBoat 中自行判断
         if (vehicle instanceof Minecart cart) {
             cir.setReturnValue(cart.getPassengers().size() < limit);
-        } else if (vehicle instanceof Boat boat) {
+        }
+        //#if MC < 26.3
+        //#if MC >= 26.1
+        //$$ else if (vehicle instanceof AbstractBoat boat) {
+        //#else
+        else if (vehicle instanceof Boat boat) {
+        //#endif
             cir.setReturnValue(boat.getPassengers().size() < limit && !boat.isEyeInFluid(FluidTags.WATER));
         }
-//#endif
+        //#endif
     }
 }
 //#endif

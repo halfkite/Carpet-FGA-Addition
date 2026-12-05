@@ -17,8 +17,12 @@
 //$$ import net.minecraft.util.ProblemReporter;
 //$$ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 //$$ import net.minecraft.world.InteractionHand;
+//$$ import net.minecraft.tags.FluidTags;
+//$$ import net.minecraft.world.entity.Entity;
 //$$ import net.minecraft.world.entity.EntityTypes;
+//$$ import net.minecraft.world.entity.animal.pig.Pig;
 //$$ import net.minecraft.world.entity.vehicle.boat.Boat;
+//$$ import net.minecraft.world.entity.vehicle.boat.ChestBoat;
 //$$ import net.minecraft.world.entity.vehicle.minecart.Minecart;
 //$$ import net.minecraft.world.item.Items;
 //$$ import net.minecraft.world.item.ItemStack;
@@ -41,7 +45,7 @@
 //$$ public final class PlayerVehicleWorldProbe implements DedicatedServerModInitializer {
 //$$     private int ticks, phase, checks;
 //$$     private boolean done;
-//$$     private ServerPlayer actor;
+//$$     private ServerPlayer actor, secondPlayer, thirdPlayer;
 //$$
 //$$     @Override public void onInitializeServer() {
 //$$         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
@@ -67,35 +71,44 @@
 //$$         if (++ticks > 600) throw new AssertionError("Probe timed out");
 //$$         if (phase == 0) {
 //$$             actor = server.getPlayerList().getPlayerByName("FgaFeatureA");
-//$$             var b = server.getPlayerList().getPlayerByName("FgaFeatureB");
-//$$             var c = server.getPlayerList().getPlayerByName("FgaFeatureC");
-//$$             if (actor == null || b == null || c == null) return;
-//$$             actor.setNoGravity(true); b.setNoGravity(true); c.setNoGravity(true);
+//$$             secondPlayer = server.getPlayerList().getPlayerByName("FgaFeatureB");
+//$$             thirdPlayer = server.getPlayerList().getPlayerByName("FgaFeatureC");
+//$$             if (actor == null || secondPlayer == null || thirdPlayer == null) return;
+//$$             actor.setNoGravity(true); secondPlayer.setNoGravity(true); thirdPlayer.setNoGravity(true);
 //$$             if (ticks < 80) return; // Let vanilla join invulnerability expire before damage checks.
 //$$             ServerLevel level = server.overworld();
 //$$             actor.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-//$$             b.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-//$$             c.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+//$$             secondPlayer.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+//$$             thirdPlayer.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 //$$             barrel(level);
 //$$             bedrock(level);
-//$$             vehicles(level, actor, b, c);
+//$$             ordinaryBoat(level, actor, secondPlayer, thirdPlayer);
+//$$             // 2026-12-05T19:40+08:00 重构：分开测试三类载具，等待原版下车冷却结束再尝试下一次上车
+//$$             phase = 1;
+//$$             ticks = 0;
+//$$         } else if (phase == 1 && ticks > Entity.BOARDING_COOLDOWN) {
+//$$             chestBoat(server.overworld(), actor, secondPlayer, thirdPlayer);
+//$$             phase = 2;
+//$$             ticks = 0;
+//$$         } else if (phase == 2 && ticks > Entity.BOARDING_COOLDOWN) {
+//$$             minecart(server.overworld(), actor, secondPlayer, thirdPlayer);
 //$$             FGASettings.fastEating = true;
 //$$             actor.stopRiding();
 //$$             actor.getFoodData().setFoodLevel(0);
 //$$             actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD, 2));
 //$$             actor.startUsingItem(InteractionHand.MAIN_HAND);
 //$$             require(actor.getUseItemRemainingTicks() == 8, "Bread must start with 8 ticks");
-//$$             phase = 1;
+//$$             phase = 3;
 //$$             ticks = 0;
-//$$         } else if (phase == 1 && ticks == 8) {
+//$$         } else if (phase == 3 && ticks == 8) {
 //$$             require(actor.getMainHandItem().getCount() == 1, "Exactly one bread must be consumed after 8 ticks");
 //$$             require(!actor.isUsingItem(), "Eating must have ended");
 //$$             actor.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MILK_BUCKET));
 //$$             actor.startUsingItem(InteractionHand.MAIN_HAND);
 //$$             require(actor.getUseItemRemainingTicks() == 8, "Milk must start with 8 ticks");
-//$$             phase = 2;
+//$$             phase = 4;
 //$$             ticks = 0;
-//$$         } else if (phase == 2 && ticks == 8) {
+//$$         } else if (phase == 4 && ticks == 8) {
 //$$             require(actor.getMainHandItem().is(Items.BUCKET), "Milk must produce exactly one bucket after 8 ticks");
 //$$             FGASettings.fastEating = false;
 //$$             actor.getFoodData().setFoodLevel(0);
@@ -206,15 +219,33 @@
 //$$         FGASettings.flatBedrock = "false";
 //$$     }
 //$$
-//$$     private void vehicles(ServerLevel level, ServerPlayer a, ServerPlayer b, ServerPlayer c) {
+//$$     private void ordinaryBoat(ServerLevel level, ServerPlayer a, ServerPlayer b, ServerPlayer c) {
+//$$         BlockPos water = new BlockPos(6, 122, 6);
+//$$         for (BlockPos pos : BlockPos.betweenClosed(water.offset(-1, 0, -1), water.offset(1, 2, 1)))
+//$$             level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+//$$         Boat submerged = new Boat(EntityTypes.OAK_BOAT, level, () -> Items.OAK_BOAT);
+//$$         submerged.setPos(Vec3.atBottomCenterOf(water));
+//$$         level.addFreshEntity(submerged);
+//$$         submerged.baseTick();
+//$$         FGASettings.playerVehicleCapacity = "4";
+//$$         require(submerged.isEyeInFluid(FluidTags.WATER), "Submerged fixture must have water at eye height");
+//$$         require(!a.startRiding(submerged), "Extra seats must not bypass the submerged boarding check");
+//$$         submerged.discard();
 //$$         Boat boat = new Boat(EntityTypes.OAK_BOAT, level, () -> Items.OAK_BOAT);
 //$$         boat.setPos(0, 120, 0);
 //$$         level.addFreshEntity(boat);
-//$$         FGASettings.playerVehicleCapacity = "2";
+//$$         Pig pig = new Pig(EntityTypes.PIG, level);
+//$$         require(pig.startRiding(boat), "An animal must still be able to take a vanilla seat");
+//$$         pig.stopRiding();
+//$$         FGASettings.playerVehicleCapacity = "false";
 //$$         require(a.startRiding(boat) && b.startRiding(boat), "Boat must accept two players");
+//$$         require(!c.startRiding(boat), "Vanilla boat must refuse a third player");
+//$$         FGASettings.playerVehicleCapacity = "2";
 //$$         require(!c.startRiding(boat), "Boat must enforce the custom limit");
 //$$         FGASettings.playerVehicleCapacity = "4";
-//$$         require(c.startRiding(boat), "Boat must accept a third player under limit 4");
+//$$         require(!new Pig(EntityTypes.PIG, level).startRiding(boat), "An animal must not use a third seat");
+//$$         require(boat.interact(c, InteractionHand.MAIN_HAND, Vec3.ZERO).consumesAction() && c.getVehicle() == boat,
+//$$                 "Right-clicking must board a third player under limit 4");
 //$$         require(boat.getFirstPassenger() == a, "Driver must remain the first passenger");
 //$$         a.setInvulnerableTime(0);
 //$$         a.damageCooldownTime = 0;
@@ -229,10 +260,42 @@
 //$$         require(a.getHealth() < health, "Disabled cramming protection must restore damage");
 //$$         a.setHealth(20);
 //$$         a.stopRiding(); b.stopRiding(); c.stopRiding();
+//$$         boat.discard();
+//$$     }
+//$$
+//$$     private void chestBoat(ServerLevel level, ServerPlayer a, ServerPlayer b, ServerPlayer c) {
+//$$         ChestBoat boat = new ChestBoat(EntityTypes.OAK_CHEST_BOAT, level, () -> Items.OAK_CHEST_BOAT);
+//$$         boat.setPos(0, 120, 0);
+//$$         level.addFreshEntity(boat);
+//$$         FGASettings.playerVehicleCapacity = "false";
+//$$         require(a.startRiding(boat) && !b.startRiding(boat), "Vanilla chest boat must have one seat");
+//$$         FGASettings.playerVehicleCapacity = "4";
+//$$         require(!new Pig(EntityTypes.PIG, level).startRiding(boat), "Animals must retain the chest boat's one-seat limit");
+//$$         b.setShiftKeyDown(true);
+//$$         boat.interact(b, InteractionHand.MAIN_HAND, Vec3.ZERO);
+//$$         require(!b.isPassenger() && b.containerMenu != b.inventoryMenu, "Sneak-use must open the chest");
+//$$         b.closeContainer();
+//$$         b.setShiftKeyDown(false);
+//$$         boat.interact(b, InteractionHand.MAIN_HAND, Vec3.ZERO);
+//$$         boat.interact(c, InteractionHand.MAIN_HAND, Vec3.ZERO);
+//$$         require(b.getVehicle() == boat && c.getVehicle() == boat && boat.getFirstPassenger() == a,
+//$$                 "Chest boat right-click must admit extra players and keep its driver");
+//$$         a.stopRiding(); b.stopRiding(); c.stopRiding();
+//$$         boat.discard();
+//$$     }
+//$$
+//$$     private void minecart(ServerLevel level, ServerPlayer a, ServerPlayer b, ServerPlayer c) {
 //$$         Minecart cart = new Minecart(EntityTypes.MINECART, level);
 //$$         cart.setPos(0, 120, 0);
 //$$         level.addFreshEntity(cart);
-//$$         require(a.startRiding(cart) && b.startRiding(cart) && c.startRiding(cart), "Rideable minecart must accept extra players");
+//$$         FGASettings.playerVehicleCapacity = "false";
+//$$         require(a.startRiding(cart) && !b.startRiding(cart), "Vanilla minecart must have one seat");
+//$$         FGASettings.playerVehicleCapacity = "4";
+//$$         require(!new Pig(EntityTypes.PIG, level).startRiding(cart), "Animals must retain the minecart's one-seat limit");
+//$$         cart.interact(b, InteractionHand.MAIN_HAND, Vec3.ZERO);
+//$$         cart.interact(c, InteractionHand.MAIN_HAND, Vec3.ZERO);
+//$$         require(b.getVehicle() == cart && c.getVehicle() == cart && cart.getFirstPassenger() == a,
+//$$                 "Occupied rideable minecart must admit extra players through right-click");
 //$$         FGASettings.vehicleJump = true;
 //$$         cart.setOnGround(true);
 //$$         require(((VehicleJumpAccess) cart).carpetFga$tryJump(), "Grounded cart must start a jump");
