@@ -151,8 +151,10 @@
         ,"ChunkMapLoadedChunksAccessor"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
-        ,"ChunkMapRegenerationAccessor",
-        "ChunkAccessLevelAccessor",
+        //#if MC < 26.3
+        ,"ChunkMapRegenerationAccessor"
+        //#endif
+        ,"ChunkAccessLevelAccessor",
         "ChunkMapRegenerationMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
