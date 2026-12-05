@@ -36,6 +36,10 @@ dependencies {
     } else {
         modImplementation carpet
     }
+    if (mcVersion == 26_03_00) {
+        // 2026-12-05T19:03+08:00 重构：仅编译时使用 TIS 的重连标记，服务端仍可不安装 TIS
+        compileOnly 'curse.maven:carpet-tis-addition-397510:9796578'
+    }
     if (mcVersion >= 1_21_00 && mcVersion <= 26_03_00) {
         def fabricApi = "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
         if (unobfuscated) {
