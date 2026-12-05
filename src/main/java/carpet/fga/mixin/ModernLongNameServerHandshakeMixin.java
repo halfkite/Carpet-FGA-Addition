@@ -30,7 +30,8 @@
 //$$             return;
 //$$         }
 //$$         FGAModDetector.markAsModded(player);
-//$$         var longNamePlayers = ((ServerCommonPacketListenerAccessor) this).carpetFga$getServer()
+//$$         // 2026-12-05T21:35+08:00 重构：从握手玩家的服务端世界取得在线列表，重发完整长名
+//$$         var longNamePlayers = player.level().getServer()
 //$$                 .getPlayerList().getPlayers().stream()
 //$$                 .filter(onlinePlayer -> onlinePlayer.getGameProfile().name().length() > 16)
 //$$                 .toList();

@@ -21,8 +21,8 @@ public abstract class SorterFakeLeaveNoticeMixin {
     )
     private void carpetFga$hideSorterFakeLeaveFromPlayers(PlayerList playerList, Component message, boolean overlay) {
         if (FakePlayerItemSortManager.shouldSuppressSorterFakeNotice(player)) {
-            // Preserve the server log while avoiding a public chat announcement.
-            ((ServerCommonPacketListenerAccessor) (Object) this).carpetFga$getServer().sendSystemMessage(message);
+            // 2026-12-05T21:35+08:00 重构：静默离线时通过本次广播的玩家列表将公告写入服务器日志
+            playerList.getServer().sendSystemMessage(message);
         } else {
             playerList.broadcastSystemMessage(message, overlay);
         }

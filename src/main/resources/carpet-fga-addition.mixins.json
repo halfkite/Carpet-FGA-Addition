@@ -89,7 +89,9 @@
         //#endif
         //#endif
         //#if MC >= 1.20.2
+        //#if MC < 26.3
         "ServerCommonPacketListenerAccessor",
+        //#endif
         "ServerCommonPacketListenerImplMixin",
         //#if MC == 26.3
         //$$ "SorterFakeJoinNoticeMixin",

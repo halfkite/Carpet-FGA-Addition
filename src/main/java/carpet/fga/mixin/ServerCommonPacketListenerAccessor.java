@@ -1,3 +1,4 @@
+//#if MC < 26.3
 package carpet.fga.mixin;
 
 import net.minecraft.server.MinecraftServer;
@@ -10,3 +11,4 @@ public interface ServerCommonPacketListenerAccessor {
     @Accessor("server")
     MinecraftServer carpetFga$getServer();
 }
+//#endif
