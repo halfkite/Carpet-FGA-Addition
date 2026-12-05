@@ -2,6 +2,8 @@
 //$$ package carpet.fga.smoke;
 //$$
 //$$ import carpet.fga.*;
+//$$ import carpet.CarpetServer;
+//$$ import carpet.api.settings.InvalidRuleValueException;
 //$$ import carpet.patches.EntityPlayerMPFake;
 //$$ import net.fabricmc.api.DedicatedServerModInitializer;
 //$$ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -61,7 +63,7 @@
 //$$         });
 //$$     }
 //$$
-//$$     private void tick(MinecraftServer server) {
+//$$     private void tick(MinecraftServer server) throws InvalidRuleValueException {
 //$$         if (++ticks > 600) throw new AssertionError("Probe timed out");
 //$$         if (phase == 0) {
 //$$             actor = server.getPlayerList().getPlayerByName("FgaFeatureA");
@@ -107,7 +109,7 @@
 //$$         }
 //$$     }
 //$$
-//$$     private void barrel(ServerLevel level) {
+//$$     private void barrel(ServerLevel level) throws InvalidRuleValueException {
 //$$         BlockPos pos = new BlockPos(0, 150, 0);
 //$$         FGASettings.doubleBarrelCapacity = false;
 //$$         BarrelCapacityManager.load();
@@ -160,15 +162,19 @@
 //$$         require(drops.stream().filter(e -> e.getItem().is(Items.GOLD_INGOT)).mapToInt(e -> e.getItem().getCount()).sum() == 7,
 //$$                 "Breaking a barrel must drop occupied slot 53");
 //$$         if (FabricLoader.getInstance().isModLoaded("carpet-tis-addition")) {
+//$$             // 2026-12-05T19:16+08:00 重构：通过 Carpet 切换 TIS 规则，覆盖实际注册和校验路径
+//$$             var rule = CarpetServer.settingsManager.getCarpetRule("largeBarrel");
+//$$             require(rule != null && rule.value() instanceof Boolean, "TIS must register a boolean largeBarrel rule");
+//$$             String previous = rule.value().toString();
+//$$             var source = level.getServer().createCommandSourceStack();
 //$$             try {
-//$$                 var rule = Class.forName("carpettisaddition.CarpetTISAdditionSettings").getField("largeBarrel");
-//$$                 boolean previous = rule.getBoolean(null);
-//$$                 try {
-//$$                     rule.setBoolean(null, true);
-//$$                     BarrelCapacityManager.load();
-//$$                     require(!BarrelCapacityManager.active(), "Enabled TIS largeBarrel must disable FGA expansion at startup");
-//$$                 } finally { rule.setBoolean(null, previous); }
-//$$             } catch (ReflectiveOperationException e) { throw new AssertionError("TIS rule check failed", e); }
+//$$                 rule.set(source, "true");
+//$$                 BarrelCapacityManager.load();
+//$$                 require(!BarrelCapacityManager.active(), "Enabled TIS largeBarrel must disable FGA expansion at startup");
+//$$                 rule.set(source, "false");
+//$$                 BarrelCapacityManager.load();
+//$$                 require(BarrelCapacityManager.active(), "Disabled TIS largeBarrel must allow FGA expansion at startup");
+//$$             } finally { rule.set(source, previous); }
 //$$         }
 //$$         FGASettings.doubleBarrelCapacity = false;
 //$$         BarrelCapacityManager.load();
