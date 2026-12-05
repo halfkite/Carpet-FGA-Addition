@@ -254,7 +254,7 @@
     "carpet.rule.woodStonecuttingRecipes.name": "木材切石機配方",
     "carpet.rule.woodStonecuttingRecipes.desc": "允許使用切石機合成木製品",
     "carpet.rule.villagerDoNotCraftBread.name": "村民不合成麵包",
-    "carpet.rule.villagerDoNotCraftBread.desc": "讓農民村民處理小麥的表現與26.3+一樣，不再把小麥合成麵包",
+    "carpet.rule.villagerDoNotCraftBread.desc": "阻止農民村民在堆肥桶工作時把小麥合成麵包",
     "carpet.rule.villagerUpgradeWhileTrading.name": "交易時村民升級",
     "carpet.rule.villagerUpgradeWhileTrading.desc": "讓村民升級時的表現與26.3+一樣，無需關閉交易介面即可等待並完成升級",
     "carpet.rule.villagerMinimumTradePrice.name": "村民售價最低",

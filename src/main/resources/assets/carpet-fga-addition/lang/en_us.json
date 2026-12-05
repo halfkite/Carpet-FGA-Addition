@@ -240,7 +240,7 @@
     "carpet.rule.woodStonecuttingRecipes.name":  "Wood Stonecutting Recipes",
     "carpet.rule.woodStonecuttingRecipes.desc":  "Allows wood products to be crafted in the stonecutter",
     "carpet.rule.villagerDoNotCraftBread.name":  "Villagers Do Not Craft Bread",
-    "carpet.rule.villagerDoNotCraftBread.desc":  "Makes farmer villagers handle wheat like 26.3+ by no longer crafting it into bread",
+    "carpet.rule.villagerDoNotCraftBread.desc":  "Prevents farmer villagers from crafting wheat into bread",
     "carpet.rule.villagerUpgradeWhileTrading.name":  "Villager Upgrade While Trading",
     "carpet.rule.villagerUpgradeWhileTrading.desc":  "Lets villagers wait for and complete profession upgrades without closing the trading screen, like 26.3+",
     "carpet.rule.villagerMinimumTradePrice.name":  "Minimum Villager Trade Price",

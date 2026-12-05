@@ -633,7 +633,7 @@ Fixed-cost modes use bounded integer arithmetic on all current build versions; 2
 
 ### Villagers Do Not Craft Bread(villagerDoNotCraftBread)
 
-Makes farmer villagers handle wheat like 26.3+: they no longer craft wheat into bread
+Prevents farmer villagers from crafting wheat into bread
 
 - Type: `Boolean`
 - Default: `false`

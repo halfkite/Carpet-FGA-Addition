@@ -131,11 +131,12 @@
         // 2026-12-05T20:40+08:00 重构：26.3 的普通幼体和蝌蚪仍分别更新年龄，两条路径均需注册
         //#if MC >= 1.20.1 && MC <= 26.3
         ,"AgeableMobNoGrowthMixin",
-        "TadpoleNoGrowthMixin"
+        "TadpoleNoGrowthMixin",
+        // 2026-12-05T20:43+08:00 重构：26.3 的农民仍会在堆肥工作时调用 makeBread
+        "WorkAtComposterNoBreadMixin"
         //#endif
         //#if MC >= 1.20.1 && MC <= 26.2
-        ,"WorkAtComposterNoBreadMixin",
-        "VillagerUpgradeWhileTradingMixin"
+        ,"VillagerUpgradeWhileTradingMixin"
         //#endif
         //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
         ,"AbstractContainerMenuFullShulkerMixin",
