@@ -8,6 +8,8 @@
 //$$ import com.mojang.brigadier.arguments.StringArgumentType;
 //$$ import net.fabricmc.api.DedicatedServerModInitializer;
 //$$ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+//$$ import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
+//$$ import net.minecraft.network.chat.Component;
 //$$ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 //$$ import net.minecraft.commands.Commands;
 //$$ import net.minecraft.nbt.CompoundTag;
@@ -49,6 +51,13 @@
 //$$
 //$$     @Override
 //$$     public void onInitializeServer() {
+//$$         // 2026-12-05T21:40+08:00 回归：观察分类结束时的实际广播，覆盖断线回调提前清理标记的情况
+//$$         ServerMessageEvents.GAME_MESSAGE.register((server, message, overlay) -> {
+//$$             if (run != null && run.mode().equals("summon") && !FakePlayerItemSortConfig.snapshot().summonNotices()
+//$$                     && message.getString().equals(Component.translatable("multiplayer.player.left", run.target()).getString())) {
+//$$                 finishFailure("sorter fake leave was broadcast with summonNotices disabled");
+//$$             }
+//$$         });
 //$$         ServerTickEvents.START_SERVER_TICK.register(server -> tickStarted = System.nanoTime());
 //$$         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) ->
 //$$                 dispatcher.register(Commands.literal("fgaSortProbe")
@@ -569,7 +578,7 @@
 //$$             if (elapsed > 1200) finishFailure("loose-speed timeout source=" + sourceCount + " target=" + sortedCount);
 //$$             return;
 //$$         }
-//$$         if (sourceCount == 0 && onlineCount + offlineCount == 16) {
+//$$         if (sourceCount == 0 && onlineCount + offlineCount == 16 && (!current.mode().equals("summon") || target == null)) {
 //$$             if (current.mode().equals("quickopen") && sawOnline) {
 //$$                 finishFailure("quickopen unexpectedly summoned a target"); return;
 //$$             }
