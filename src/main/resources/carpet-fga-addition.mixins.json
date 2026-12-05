@@ -56,7 +56,9 @@
         "PossessionLogoutMixin",
         //#endif
         "PossessionPlayerNameMixin",
+        //#if MC < 26.3
         "PossessionPlayerInfoMixin",
+        //#endif
         //#endif
         //#if MC >= 1.20
         "PlayerCommandMixin",
