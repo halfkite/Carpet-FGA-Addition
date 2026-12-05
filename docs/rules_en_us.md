@@ -828,7 +828,7 @@ The client must have FGA installed to start survival breaking
 - Default: `false`
 - Options: `false`, `true`, `onlyholding`
 - Categories: `FGA`, `Feature`
-- Effective versions: `1.21+`
+- Effective versions: `1.21.1`, `26.3`
 
 ### Player Load Distance(playerLoadDistance) · [Related command](commands_en.md#cmd-player-load-distance)
 

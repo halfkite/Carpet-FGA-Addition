@@ -898,7 +898,7 @@ ops：需要 OP 2 及以上<br>
 - 預設值：`false`
 - 參考選項：`false`、`true`、`onlyholding`
 - 分類：`FGA`、`特性`
-- 生效版本：`1.21.1`
+- 生效版本：`1.21.1`、`26.3`
 
 ### 玩家載入距離(playerLoadDistance) · [相關指令](commands.md#cmd-player-load-distance)
 

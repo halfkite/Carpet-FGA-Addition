@@ -193,8 +193,11 @@
         //#endif
         //#if MC == 1.21.1
         ,"StonecutterMenuAccessor",
-        "CarpetRuleDescriptionMixin",
-        "LightBlockBreakMixin"
+        "CarpetRuleDescriptionMixin"
+        //#endif
+        // 2026-12-05T20:45+08:00 重构：26.3 客户端与服务端使用相同的光源方块破坏进度钩子
+        //#if MC == 1.21.1 || MC == 26.3
+        ,"LightBlockBreakMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"EnchantmentFireAspectToolMixin",
