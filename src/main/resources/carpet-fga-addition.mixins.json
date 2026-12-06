@@ -66,6 +66,9 @@
         "LivingEntityMixin",
         "MobMixin",
         "MobBackpackMixin",
+        //#if MC == 26.3
+        //$$ "MobBackpackDataFixMixin",
+        //#endif
         "PiglinAiMixin",
         //#if MC >= 1.19.3
         "ClientboundPlayerInfoUpdatePacketMixin",

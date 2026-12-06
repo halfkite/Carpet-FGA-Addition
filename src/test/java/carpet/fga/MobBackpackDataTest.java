@@ -34,6 +34,35 @@ final class MobBackpackDataTest {
 
 //#if MC >= 26.3
 //$$     private static HolderLookup.Provider registry;
+//#if MC == 26.3
+//$$     @Test void oldPassengerBackpackKeepsItsSlotsAndUpgradesTheItemName() {
+//$$         // 2026-12-06T16:11+08:00 回归：1.21.1 的物品名是 JSON 文本，末槽不能在升级时移到首槽
+//$$         var item = new net.minecraft.nbt.CompoundTag();
+//$$         item.putByte("Slot", (byte) 7);
+//$$         item.putString("id", "minecraft:diamond");
+//$$         item.putInt("count", 3);
+//$$         var components = new net.minecraft.nbt.CompoundTag();
+//$$         components.putString("minecraft:custom_name", "\"Legacy Gem\"");
+//$$         item.put("components", components);
+//$$         var slots = new net.minecraft.nbt.ListTag();
+//$$         slots.add(item);
+//$$         var passenger = new net.minecraft.nbt.CompoundTag();
+//$$         passenger.put("carpetFgaBackpack", slots);
+//$$         var passengers = new net.minecraft.nbt.ListTag();
+//$$         passengers.add(passenger);
+//$$         var vehicle = new net.minecraft.nbt.CompoundTag();
+//$$         vehicle.put("Passengers", passengers);
+//$$         MobBackpackData.upgradeEntity(vehicle, net.minecraft.util.datafix.DataFixers.getDataFixer(), 3955,
+//$$                 SharedConstants.getCurrentVersion().dataVersion().version());
+//$$         var restored = new MobBackpackData();
+//$$         restored.load(TagValueInput.create(ProblemReporter.DISCARDING, registry, passenger));
+//$$         assertTrue(restored.items().get(0).isEmpty());
+//$$         var result = restored.items().get(7);
+//$$         assertTrue(result.is(Items.DIAMOND));
+//$$         assertEquals(3, result.getCount());
+//$$         assertEquals("Legacy Gem", result.getHoverName().getString());
+//$$     }
+//#endif
 //$$
 //$$     @BeforeAll static void bootstrap() {
 //$$         SharedConstants.tryDetectVersion();
