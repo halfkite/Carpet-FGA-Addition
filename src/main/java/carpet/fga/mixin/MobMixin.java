@@ -5,6 +5,12 @@ import carpet.fga.FGACompat;
 import carpet.fga.MobEquipmentContainer;
 import carpet.fga.MobEquipmentMenu;
 import carpet.fga.VillagerBreedingAnimalization;
+//#if MC == 26.3
+//$$ import carpet.fga.EntityDropRemovalConfig;
+//$$ import com.llamalad7.mixinextras.sugar.Local;
+//$$ import net.minecraft.world.entity.EquipmentSlot;
+//$$ import org.spongepowered.asm.mixin.Unique;
+//#endif
 //#if MC >= 1.19.3
 import net.minecraft.core.registries.BuiltInRegistries;
 //#else
@@ -90,6 +96,17 @@ public abstract class MobMixin {
             0
             //#endif
     )
+    //#if MC == 26.3
+    //$$ private ItemStack carpetFga$filterEquipmentDrop(ItemStack stack, @Local EquipmentSlot slot) {
+    //$$     // 2026-12-06T15:34+08:00 重构：先过滤猪灵金装；原版标记为保留的装备只跳过通用过滤
+    //$$     ItemStack filtered = carpetFga$filterZombifiedPiglinGoldEquipment(stack);
+    //$$     Mob mob = (Mob) (Object) this;
+    //$$     if (mob.getDropChances().isPreserved(slot)) return filtered;
+    //$$     return EntityDropRemovalConfig.shouldRemoveEquipment(mob, filtered) ? ItemStack.EMPTY : filtered;
+    //$$ }
+    //$$
+    //$$ @Unique
+    //#endif
     private ItemStack carpetFga$filterZombifiedPiglinGoldEquipment(ItemStack stack) {
         if (!((Object) this instanceof ZombifiedPiglin)
                 || !FGASettings.blocksZombifiedPiglinGoldEquipment()) {

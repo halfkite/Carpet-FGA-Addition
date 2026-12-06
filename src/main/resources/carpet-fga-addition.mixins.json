@@ -239,11 +239,9 @@
         "ServerGamePacketListenerPlayerLoadDistanceMixin",
         "EntityPlayerMPFakeMixin"
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
-        //#if MC < 26.3
-        ,"EntityDropRemovalLootMixin"
-        //#endif
-        ,"EntityDropRemovalEquipmentMixin"
+        //#if MC >= 1.21 && MC < 26.3
+        ,"EntityDropRemovalLootMixin",
+        "EntityDropRemovalEquipmentMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"ResilientBlockStateMixin"
