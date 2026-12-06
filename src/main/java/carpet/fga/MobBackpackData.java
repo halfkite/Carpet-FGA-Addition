@@ -5,15 +5,15 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.server.level.ServerLevel;
-//#if MC == 26.3
-//$$ import com.mojang.datafixers.DataFixer;
+import com.mojang.datafixers.DataFixer;
+import com.mojang.serialization.Dynamic;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.util.datafix.fixes.References;
+//#if MC >= 1.21.6
 //$$ import com.mojang.serialization.Codec;
-//$$ import com.mojang.serialization.Dynamic;
-//$$ import net.minecraft.nbt.CompoundTag;
-//$$ import net.minecraft.nbt.ListTag;
-//$$ import net.minecraft.nbt.NbtOps;
-//$$ import net.minecraft.nbt.Tag;
-//$$ import net.minecraft.util.datafix.fixes.References;
 //$$ import net.minecraft.world.ItemStackWithSlot;
 //#endif
 //#if MC >= 1.21.6
@@ -21,9 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 //$$ import net.minecraft.world.level.storage.ValueOutput;
 //#else
 import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 //#endif
 
 public final class MobBackpackData {
@@ -44,7 +41,6 @@ public final class MobBackpackData {
 //$$
 //$$     public void load(ValueInput input) {
 //$$         for (int index = 0; index < items.size(); index++) items.set(index, ItemStack.EMPTY);
-//#if MC == 26.3
 //$$         // 2026-12-06T16:11+08:00 重构：兼容直接导入的裸列表，按原槽位读取已采用当前编码的物品
 //$$         var stored = input.read(NBT_KEY, Codec.PASSTHROUGH);
 //$$         if (stored.isEmpty()) return;
@@ -54,7 +50,6 @@ public final class MobBackpackData {
 //$$             }
 //$$             return;
 //$$         }
-//#endif
 //$$         input.child(NBT_KEY).ifPresent(child -> ContainerHelper.loadAllItems(child, items));
 //$$     }
 //#else
@@ -100,33 +95,42 @@ public final class MobBackpackData {
     }
 //#endif
 
-//#if MC == 26.3
-//$$     // 2026-12-06T16:11+08:00 重构：用实体区块的真实 DataVersion 升级模组槽位中的物品组件
-//$$     public static void upgradeEntity(CompoundTag entity, DataFixer fixer, int fromVersion, int toVersion) {
-//$$         Tag stored = entity.get(NBT_KEY);
-//$$         if (stored instanceof ListTag legacy) {
-//$$             CompoundTag container = new CompoundTag();
-//$$             container.put("Items", legacy);
-//$$             entity.put(NBT_KEY, container);
-//$$             stored = container;
-//$$         }
-//$$         if (stored instanceof CompoundTag container && container.get("Items") instanceof ListTag slots) {
-//$$             for (int i = 0; i < slots.size(); i++) {
-//$$                 if (!(slots.get(i) instanceof CompoundTag item)) continue;
-//$$                 Tag updated = fixer.update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, item),
-//$$                         fromVersion, toVersion).getValue();
-//$$                 if (updated instanceof CompoundTag stack) {
-//$$                     Tag slot = item.get("Slot");
-//$$                     if (slot != null) stack.put("Slot", slot);
-//$$                     slots.set(i, stack);
-//$$                 }
-//$$             }
-//$$         }
-//$$         if (entity.get("Passengers") instanceof ListTag passengers) {
-//$$             passengers.compoundStream().forEach(passenger -> upgradeEntity(passenger, fixer, fromVersion, toVersion));
-//$$         }
-//$$     }
-//#endif
+    // 2026-12-06T16:11+08:00 重构：用实体区块的真实 DataVersion 升级模组槽位中的物品组件
+    // 2026-12-06T17:04+08:00 移植：按目标版原生背包格式保存，使用实体区块的源版本升级每个物品
+    public static void upgradeEntity(CompoundTag entity, DataFixer fixer, int fromVersion, int toVersion) {
+        Tag stored = entity.get(NBT_KEY);
+        ListTag slots = null;
+        if (stored instanceof ListTag list) {
+            slots = list;
+            //#if MC >= 1.21.6
+            //$$ CompoundTag wrapper = new CompoundTag();
+            //$$ wrapper.put("Items", slots);
+            //$$ entity.put(NBT_KEY, wrapper);
+            //#endif
+        } else if (stored instanceof CompoundTag wrapper && wrapper.get("Items") instanceof ListTag list) {
+            slots = list;
+            //#if MC < 1.21.6
+            entity.put(NBT_KEY, slots);
+            //#endif
+        }
+        if (slots != null) {
+            for (int i = 0; i < slots.size(); i++) {
+                if (!(slots.get(i) instanceof CompoundTag item)) continue;
+                Tag updated = fixer.update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, item),
+                        fromVersion, toVersion).getValue();
+                if (updated instanceof CompoundTag stack) {
+                    Tag slot = item.get("Slot");
+                    if (slot != null) stack.put("Slot", slot);
+                    slots.set(i, stack);
+                }
+            }
+        }
+        if (entity.get("Passengers") instanceof ListTag passengers) {
+            for (Tag passenger : passengers) {
+                if (passenger instanceof CompoundTag child) upgradeEntity(child, fixer, fromVersion, toVersion);
+            }
+        }
+    }
 
     public void dropContents(Mob mob, ServerLevel level) {
         for (int index = 0; index < items.size(); index++) {

@@ -54,11 +54,10 @@ final class TerrainGenerationMixinTargetTest {
             assertEquals(1, config.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
             Set<String> mixins = java.util.stream.StreamSupport.stream(config.getAsJsonArray("mixins").spliterator(), false)
                     .map(element -> element.getAsString()).collect(Collectors.toSet());
+            assertFalse(mixins.contains("ChunkMapRegenerationAccessor"));
             //#if MC == 26.3
-            //$$ assertFalse(mixins.contains("ChunkMapRegenerationAccessor"));
             //$$ assertFalse(mixins.contains("FlatLevelSourceVoidMixin"));
             //#else
-            assertTrue(mixins.contains("ChunkMapRegenerationAccessor"));
             assertTrue(mixins.contains("FlatLevelSourceVoidMixin"));
             //#endif
             assertTrue(mixins.containsAll(Set.of("ChunkMapRegenerationMixin",

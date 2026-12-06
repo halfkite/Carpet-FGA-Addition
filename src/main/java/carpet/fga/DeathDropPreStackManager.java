@@ -1,11 +1,7 @@
 //#if MC <= 26.3
 package carpet.fga;
 
-//#if MC == 26.3
-//$$ import carpet.fakes.ItemEntityInterface;
-//#else
-import carpet.fga.mixin.ItemEntityAccessor;
-//#endif
+import carpet.fakes.ItemEntityInterface;
 import net.minecraft.core.BlockPos;
 //#if MC >= 1.19.3
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -182,13 +178,8 @@ public final class DeathDropPreStackManager {
         ItemEntity copy = FGACompat.createItemEntity(FGACompat.level(source), source.getX(), source.getY(), source.getZ(), stack,
                 source.getDeltaMovement().x, source.getDeltaMovement().y, source.getDeltaMovement().z);
         FGACompat.copyRotation(source, copy);
-        //#if MC == 26.3
-        //$$ // 2026-12-05T22:33+08:00 重构：从 Carpet 读取剩余拾取刻数，原样传给拆出的物品
-        //$$ copy.setPickUpDelay(((ItemEntityInterface) source).getPickupDelayCM());
-        //#else
-        int pickupDelay = ((ItemEntityAccessor) source).carpetFga$getPickupDelay();
-        ((ItemEntityAccessor) copy).carpetFga$setPickupDelay(pickupDelay);
-        //#endif
+        // 2026-12-06T17:39+08:00 重构：从 Carpet 读取剩余拾取刻数，原样传给拆出的物品
+        copy.setPickUpDelay(((ItemEntityInterface) source).getPickupDelayCM());
         return copy;
     }
 

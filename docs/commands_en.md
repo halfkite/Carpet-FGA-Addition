@@ -189,7 +189,7 @@ Preferences are saved by UUID at `world/config/carpetfgaaddition/player-tp-end-c
 
 Related rules: `voidWorldGeneration`, `terrainRegenerationCommandPermission`
 
-On 26.3, confirming `clear` saves the target dimension and copies the affected region files and external chunk data to `world/config/carpetfgaaddition/terrain-regeneration-backups/<timestamp>/<task UUID>/`. The snapshot includes the eight-block fluid border. Clearing starts only after the backup succeeds. Retrying an interrupted clear reuses its first complete snapshot. Restoring a whole region file also rolls back later changes to other chunks in that region.
+In FGA 1.9.0 and later, confirming `clear` saves the target dimension and copies the affected region files and external chunk data to `world/config/carpetfgaaddition/terrain-regeneration-backups/<timestamp>/<task UUID>/`. The snapshot includes the eight-block fluid border. Clearing starts only after the backup succeeds. Retrying an interrupted clear reuses its first complete snapshot. Restoring a whole region file also rolls back later changes to other chunks in that region.
 
 Tasks and unconsumed regeneration marks belong to the current server run and are discarded when it closes, including when the same client process opens another save. `create` still regenerates lazily on the next chunk load. The load hook is registered on current build nodes 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3; consult the version compatibility record for actual build and gameplay verification.
 

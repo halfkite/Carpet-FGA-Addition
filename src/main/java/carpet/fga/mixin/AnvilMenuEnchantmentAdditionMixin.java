@@ -48,13 +48,9 @@ public abstract class AnvilMenuEnchantmentAdditionMixin {
     @Inject(method = "createResult", at = @At("TAIL"))
     private void carpetFga$clearOverLimitResult(CallbackInfo callback) {
         if (FGASettings.enchantmentLevelAddition && carpetFga$invalidAddition) {
-            //#if MC == 26.3
-            //$$ // 2026-12-05T21:19+08:00 重构：通过铁砧公开的结果槽清空无效附魔组合
-            //$$ AnvilMenu menu = (AnvilMenu) (Object) this;
-            //$$ menu.getSlot(menu.getResultSlot()).set(ItemStack.EMPTY);
-            //#else
-            ((ItemCombinerMenuAccessor) this).carpetFga$getResultSlots().setItem(0, ItemStack.EMPTY);
-            //#endif
+            // 2026-12-06T17:36+08:00 重构：通过铁砧公开的结果槽清空无效附魔组合
+            AnvilMenu menu = (AnvilMenu) (Object) this;
+            menu.getSlot(menu.getResultSlot()).set(ItemStack.EMPTY);
         }
     }
 }

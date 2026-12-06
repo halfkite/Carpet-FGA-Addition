@@ -1,9 +1,6 @@
 //#if MC >= 1.16.5 && MC <= 26.3
 package carpet.fga;
 
-//#if MC == 1.21.1
-import carpet.fga.mixin.StonecutterMenuAccessor;
-//#endif
 import net.minecraft.core.NonNullList;
 //#if MC < 1.20.5
 import net.minecraft.nbt.CompoundTag;
@@ -966,8 +963,8 @@ public final class FullShulkerBoxCraftingManager {
     private static RecipeHolder<StonecutterRecipe> selectedStonecutterRecipe(StonecutterMenu menu) {
         int index = menu.getSelectedRecipeIndex();
         //#if MC == 1.21.1
-        List<RecipeHolder<StonecutterRecipe>> recipes =
-                ((StonecutterMenuAccessor) menu).carpetFga$getRecipes();
+        // 2026-12-06T17:36+08:00 重构：公开方法返回切石机当前显示的同一份配方列表
+        List<RecipeHolder<StonecutterRecipe>> recipes = menu.getRecipes();
         return index >= 0 && recipes != null && index < recipes.size() ? recipes.get(index) : null;
         //#else
         //$$ List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> entries =

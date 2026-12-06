@@ -6,8 +6,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
-//#if MC == 26.3
+//#if MC >= 1.21.11
 //$$ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+//#elseif MC >= 1.21.3
+//$$ import net.minecraft.world.entity.vehicle.AbstractBoat;
 //#else
 import net.minecraft.world.entity.vehicle.Boat;
 //#endif
@@ -43,9 +45,9 @@ public final class VehicleStopManager {
         }
     }
 
-    // 2026-12-05T20:37+08:00 重构：26.3 的普通船和运输船共有 AbstractBoat，识别驾驶者与执行急停共用此判断
+    // 2026-12-06T17:36+08:00 移植：识别普通船和运输船的共同父类，驾驶者和急停检查共用判断
     public static boolean isBoat(Entity vehicle) {
-        //#if MC == 26.3
+        //#if MC >= 1.21.3
         //$$ return vehicle instanceof AbstractBoat;
         //#else
         return vehicle instanceof Boat;

@@ -844,7 +844,7 @@ public class FGASettings {
 
     //#if MC >= 1.20.1 && MC <= 26.3
     // 2026-12-06T16:43+08:00 重构：26.3 未接入玩家加载距离命令和管理器，仅保留兼容字段
-    //#if MC != 26.3
+    //#if MC == 1.20.1 || MC == 1.21.1
     //#if MC >= 1.19
     @carpet.api.settings.Rule(categories = {FGA, FEATURE},
         options = {"false", "true", "ops", "0", "1", "2", "3", "4"},

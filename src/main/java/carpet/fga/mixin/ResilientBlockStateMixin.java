@@ -2,10 +2,8 @@
 package carpet.fga.mixin;
 
 import carpet.fga.ResilientBlocks;
-//#if MC == 26.3
-//$$ import carpet.fga.ResilientPlants;
-//$$ import net.minecraft.server.level.WorldGenRegion;
-//#endif
+import carpet.fga.ResilientPlants;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -23,13 +21,9 @@ abstract class ResilientBlockStateMixin {
     @Inject(method = "canSurvive", at = @At("HEAD"), cancellable = true)
     private void carpetFga$skipSurvivalCheck(net.minecraft.world.level.LevelReader level, BlockPos pos,
                                              CallbackInfoReturnable<Boolean> callback) {
-        //#if MC == 26.3
-        //$$ // 2026-12-05T22:15+08:00 重构：共用存活判断，只有植物规则需要排除世界生成
-        //$$ BlockState state = (BlockState) (Object) this;
-        //$$ if (ResilientBlocks.matches(state) || (!(level instanceof WorldGenRegion) && ResilientPlants.matches(state))) {
-        //#else
-        if (ResilientBlocks.matches((BlockState) (Object) this)) {
-        //#endif
+        // 2026-12-06T17:36+08:00 重构：共用存活判断，只有植物规则需要排除世界生成
+        BlockState state = (BlockState) (Object) this;
+        if (ResilientBlocks.matches(state) || (!(level instanceof WorldGenRegion) && ResilientPlants.matches(state))) {
             callback.setReturnValue(true);
         }
     }

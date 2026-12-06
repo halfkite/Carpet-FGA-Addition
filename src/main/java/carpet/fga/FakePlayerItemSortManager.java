@@ -437,9 +437,43 @@ public final class FakePlayerItemSortManager {
         nextDashboardRefreshTick = dashboardRefreshTicks + 400L;
     }
 
+    // 2026-12-06T17:42+08:00 重构：姓名缓存跟随原版解析器的实际文件，支持嵌套世界、自定义目录和映射后的字段名
+    static Path vanillaCacheFile(
+            //#if MC >= 1.21.10
+            //$$ net.minecraft.server.players.UserNameToIdResolver cache
+            //#else
+            net.minecraft.server.players.GameProfileCache cache
+            //#endif
+    ) throws IOException {
+        //#if MC >= 1.21.10
+        //$$ Class<?> owner = net.minecraft.server.players.CachedUserNameToIdResolver.class;
+        //#else
+        Class<?> owner = net.minecraft.server.players.GameProfileCache.class;
+        //#endif
+        if (!owner.isInstance(cache)) throw new IOException("The name resolver has no vanilla backing cache");
+        // The vanilla owner declares a single instance File in every supported mapping.
+        java.lang.reflect.Field backingFile = null;
+        for (var field : owner.getDeclaredFields()) {
+            if (field.getType() != File.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+            if (backingFile != null) throw new IOException("Ambiguous vanilla name cache file");
+            backingFile = field;
+        }
+        if (backingFile == null || !backingFile.trySetAccessible()) throw new IOException("Cannot access vanilla name cache file");
+        try {
+            if (backingFile.get(cache) instanceof File file) return file.toPath();
+        } catch (IllegalAccessException ex) {
+            throw new IOException("Cannot read vanilla name cache file", ex);
+        }
+        throw new IOException("The vanilla name cache has no backing file");
+    }
+
     private static void loadLocalProfileUuids(MinecraftServer minecraftServer) {
-        Path userCache = minecraftServer.getWorldPath(LevelResource.ROOT).getParent().resolve("usercache.json");
-        try (Reader reader = Files.newBufferedReader(userCache, StandardCharsets.UTF_8)) {
+        //#if MC >= 1.21.10
+        //$$ var cache = minecraftServer.services().nameToIdCache();
+        //#else
+        var cache = minecraftServer.getProfileCache();
+        //#endif
+        try (Reader reader = Files.newBufferedReader(vanillaCacheFile(cache), StandardCharsets.UTF_8)) {
             JsonElement parsed = JsonParser.parseReader(reader);
             if (!parsed.isJsonArray()) return;
             for (JsonElement element : parsed.getAsJsonArray()) {
@@ -449,8 +483,11 @@ public final class FakePlayerItemSortManager {
                 try { LOCAL_PROFILE_UUIDS.put(entry.get("name").getAsString().toLowerCase(Locale.ROOT), UUID.fromString(entry.get("uuid").getAsString())); }
                 catch (IllegalArgumentException ignored) { }
             }
-        } catch (IOException | RuntimeException ignored) {
-            // Unknown names fall back to Minecraft's deterministic offline UUID; no network lookup is allowed here.
+        } catch (NoSuchFileException ignored) {
+            // A fresh server has not written a name cache yet.
+        } catch (IOException | RuntimeException ex) {
+            org.slf4j.LoggerFactory.getLogger("carpet-fga-addition/playersort")
+                    .warn("Cannot read the vanilla name cache; unknown names will use their offline UUID", ex);
         }
     }
 

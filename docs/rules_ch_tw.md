@@ -215,7 +215,7 @@ controlled：僅保護命中 /villagerPerformance wanderingTrader 命名或腳�
 
 ### 假人檔案預載入(fakePlayerProfilePreload)
 
-在 26.3 中，此規則適用於 `/player <名稱> spawn` 指令，模組直接生成假人時仍由呼叫端處理檔案與生成回呼
+從 Minecraft 1.21.2 起，目前發行版本中此規則適用於 `/player <名稱> spawn` 指令，模組直接生成假人時仍由呼叫端處理檔案與生成回呼
 
 在召喚假人前非同步查詢玩家檔案，避免正版驗證請求阻塞服務端主執行緒<br>
 false：保持 Carpet 原有的同步檔案查詢<br>

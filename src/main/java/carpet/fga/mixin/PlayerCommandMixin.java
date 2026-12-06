@@ -45,15 +45,15 @@ public class PlayerCommandMixin {
         if (FakePlayerProfilePreloadManager.interceptCommandSpawn(context)) {
             cir.setReturnValue(1);
         }
-        //#if MC != 26.3
+        //#if MC == 1.20.1 || MC == 1.21.1
         else {
             FakePlayerProfilePreloadManager.beginCommandPassthrough();
         }
         //#endif
     }
 
-    // 2026-12-05T20:00+08:00 重构：只有同时拦截直接生成的旧路径才需要在命令返回时清理标记
-    //#if MC != 26.3
+    // 2026-12-06T17:38+08:00 重构：仅在直接生成钩子生效的版本跟踪命令透传
+    //#if MC == 1.20.1 || MC == 1.21.1
     @Inject(method = "spawn", at = @At("RETURN"), remap = false)
     private static void carpetFga$finishCommandFakePlayerProfile(
             CommandContext<CommandSourceStack> context, CallbackInfoReturnable<Integer> cir) {

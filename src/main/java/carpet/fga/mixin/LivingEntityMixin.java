@@ -2,9 +2,7 @@ package carpet.fga.mixin;
 
 import carpet.fga.FGASettings;
 import carpet.fga.FGACompat;
-//#if MC == 26.3
-//$$ import carpet.fga.EntityDropRemovalConfig;
-//#endif
+import carpet.fga.EntityDropRemovalConfig;
 //#if MC <= 26.3
 import carpet.fga.DeathDropPreStackManager;
 import net.minecraft.server.level.ServerLevel;
@@ -100,28 +98,14 @@ public abstract class LivingEntityMixin {
         //$$ index = 1
         //#endif
     )
-    //#if MC == 26.3
-    //$$ private Consumer<ItemStack> carpetFga$filterDeathLoot(Consumer<ItemStack> consumer) {
-    //$$     LivingEntity entity = (LivingEntity) (Object) this;
-    //$$     // 2026-12-06T15:25+08:00 重构：两个过滤器共用战利品回调，猪灵规则按次读取，通用配置按物品读取
-    //$$     boolean blockFlesh = entity instanceof ZombifiedPiglin && FGASettings.blocksZombifiedPiglinRottenFlesh();
-    //$$     return stack -> {
-    //$$         if (EntityDropRemovalConfig.shouldRemoveLoot(entity, stack)) return;
-    //$$         if (blockFlesh && FGACompat.isItem(stack, Items.ROTTEN_FLESH)) return;
-    //$$         consumer.accept(stack);
-    //$$     };
-    //$$ }
-    //#else
-    private Consumer<ItemStack> carpetFga$filterZombifiedPiglinLoot(Consumer<ItemStack> consumer) {
-        if ((Object) this instanceof ZombifiedPiglin
-                && FGASettings.blocksZombifiedPiglinRottenFlesh()) {
-            return stack -> {
-                if (!FGACompat.isItem(stack, Items.ROTTEN_FLESH)) {
-                    consumer.accept(stack);
-                }
-            };
-        }
-        return consumer;
+    private Consumer<ItemStack> carpetFga$filterDeathLoot(Consumer<ItemStack> consumer) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        // 2026-12-06T17:36+08:00 重构：两个过滤器共用战利品回调，猪灵规则按次读取，通用配置按物品读取
+        boolean blockFlesh = entity instanceof ZombifiedPiglin && FGASettings.blocksZombifiedPiglinRottenFlesh();
+        return stack -> {
+            if (EntityDropRemovalConfig.shouldRemoveLoot(entity, stack)) return;
+            if (blockFlesh && FGACompat.isItem(stack, Items.ROTTEN_FLESH)) return;
+            consumer.accept(stack);
+        };
     }
-    //#endif
 }

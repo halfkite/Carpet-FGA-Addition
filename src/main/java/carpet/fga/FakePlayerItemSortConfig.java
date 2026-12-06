@@ -49,13 +49,7 @@ public final class FakePlayerItemSortConfig {
         if (Files.exists(path)) {
             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
                 JsonObject object = JsonParser.parseReader(reader).getAsJsonObject();
-                //#if MC == 26.3
-                //$$ LoadedConfig.parse(object).apply();
-                //#else
-                state = read(object);
-                configured = readConfigured(object);
-                permissions = readPermissions(object);
-                //#endif
+                LoadedConfig.parse(object).apply();
                 invalid = false;
                 return;
             } catch (Exception exception) {
@@ -144,11 +138,7 @@ public final class FakePlayerItemSortConfig {
 
     private static boolean validFile(Path candidate) {
         try (Reader reader = Files.newBufferedReader(candidate, StandardCharsets.UTF_8)) {
-            //#if MC == 26.3
-            //$$ LoadedConfig.parse(JsonParser.parseReader(reader).getAsJsonObject());
-            //#else
-            read(JsonParser.parseReader(reader).getAsJsonObject());
-            //#endif
+            LoadedConfig.parse(JsonParser.parseReader(reader).getAsJsonObject());
             return true;
         } catch (Exception exception) {
             return false;
@@ -159,13 +149,7 @@ public final class FakePlayerItemSortConfig {
         if (path == null) throw new IOException("world is not loaded");
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             JsonObject object = JsonParser.parseReader(reader).getAsJsonObject();
-            //#if MC == 26.3
-            //$$ LoadedConfig.parse(object).apply();
-            //#else
-            state = read(object);
-            configured = readConfigured(object);
-            permissions = readPermissions(object);
-            //#endif
+            LoadedConfig.parse(object).apply();
             invalid = false;
         } catch (Exception exception) {
             invalid = true;
@@ -173,27 +157,28 @@ public final class FakePlayerItemSortConfig {
         }
     }
 
-    //#if MC == 26.3
-    //$$ // 2026-12-06T16:19+08:00 重构：迁移、启动与重载先验证整个配置，验证通过后才替换正在使用的设置
-    //$$ private record LoadedConfig(State settings, Set<String> setup, Map<String, Map<String, Boolean>> access,
-    //$$                             boolean login, String passwordHash) {
-    //$$     static LoadedConfig parse(JsonObject object) {
-    //$$         boolean login = bool(object, "dashboardLogin", false);
-    //$$         String hash = string(object, "dashboardPasswordHash", "");
-    //$$         if (login && !FakePlayerItemSortWebPassword.validHash(hash))
-    //$$             throw new IllegalArgumentException("invalid dashboard login password hash");
-    //$$         return new LoadedConfig(read(object), readConfigured(object), readPermissions(object), login, hash);
-    //$$     }
-    //$$
-    //$$     void apply() {
-    //$$         dashboardPasswordHash = passwordHash;
-    //$$         dashboardLogin = login;
-    //$$         configured = setup;
-    //$$         permissions = access;
-    //$$         state = settings;
-    //$$     }
-    //$$ }
-    //#endif
+    // 2026-12-06T16:19+08:00 重构：迁移、启动与重载先验证整个配置，验证通过后才替换正在使用的设置
+    // 2026-12-06T17:04+08:00 移植：旧版也在验证成功后切换状态，保存其他设置时保留已有权限与登录凭据
+    private record LoadedConfig(State settings, Set<String> setup, Map<String, Map<String, Boolean>> access,
+                                boolean login, String passwordHash) {
+        static LoadedConfig parse(JsonObject object) {
+            boolean login = bool(object, "dashboardLogin", false);
+            String hash = string(object, "dashboardPasswordHash", "");
+            //#if MC == 26.3
+            if (login && !FakePlayerItemSortWebPassword.validHash(hash))
+                throw new IllegalArgumentException("invalid dashboard login password hash");
+            //#endif
+            return new LoadedConfig(read(object), readConfigured(object), readPermissions(object), login, hash);
+        }
+
+        void apply() {
+            dashboardPasswordHash = passwordHash;
+            dashboardLogin = login;
+            configured = setup;
+            permissions = access;
+            state = settings;
+        }
+    }
 
     public static State snapshot() { return state; }
     public static boolean isInvalid() { return invalid; }
@@ -411,9 +396,6 @@ public final class FakePlayerItemSortConfig {
     }
 
     private static void set(State next, String configuredField) throws IOException {
-        //#if MC != 26.3
-        if (invalid) throw new IOException("repair or move invalid configuration: " + path);
-        //#endif
         Set<String> nextConfigured = configured;
         if (configuredField != null && SETUP_FIELDS.contains(configuredField) && !configured.contains(configuredField)) {
             nextConfigured = new LinkedHashSet<>(configured);
@@ -427,10 +409,8 @@ public final class FakePlayerItemSortConfig {
 
     private static void save(State value, Set<String> configuredValues,
                              Map<String, Map<String, Boolean>> permissionValues) throws IOException {
-        //#if MC == 26.3
-        //$$ // 2026-12-06T16:19+08:00 重构：在所有配置写入的共同入口保护损坏文件，权限设置也经过这里
-        //$$ if (invalid) throw new IOException("repair or move invalid configuration: " + path);
-        //#endif
+        // 2026-12-06T16:19+08:00 重构：在所有配置写入的共同入口保护损坏文件，权限设置也经过这里
+        if (invalid) throw new IOException("repair or move invalid configuration: " + path);
         if (path == null) throw new IOException("world is not loaded");
         Files.createDirectories(path.getParent());
         Path temp = path.resolveSibling(path.getFileName() + ".tmp");
@@ -522,6 +502,11 @@ public final class FakePlayerItemSortConfig {
         o.addProperty("schemaVersion", 3);
         o.addProperty("dashboardLogin", dashboardLogin);
         o.addProperty("dashboardPasswordHash", dashboardPasswordHash);
+        //#else
+        //$$ if (dashboardLogin || !dashboardPasswordHash.isEmpty()) {
+        //$$     o.addProperty("dashboardLogin", dashboardLogin);
+        //$$     o.addProperty("dashboardPasswordHash", dashboardPasswordHash);
+        //$$ }
         //#endif
         JsonArray a = new JsonArray(); s.whitelist().stream().sorted().forEach(a::add); o.add("whitelist", a);
         o.addProperty("whitelistMode", s.whitelistMode()); o.addProperty("mode", s.mode());
@@ -536,7 +521,6 @@ public final class FakePlayerItemSortConfig {
         o.addProperty("cpuThreads", s.cpuThreads()); o.addProperty("speed", s.speed());
         o.addProperty("initialWorkers", s.initialWorkers()); o.addProperty("cachedWorkers", s.cachedWorkers());
         o.addProperty("dashboardPort", s.dashboardPort());
-        //#if MC == 26.3
         JsonArray setup = new JsonArray();
         SETUP_FIELDS.stream().filter(configuredValues::contains).sorted().forEach(setup::add);
         o.add("setupConfigured", setup);
@@ -548,7 +532,6 @@ public final class FakePlayerItemSortConfig {
             access.add(command.getKey(), principals);
         });
         o.add("permissions", access);
-        //#endif
         return o;
     }
 

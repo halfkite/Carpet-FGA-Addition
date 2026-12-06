@@ -3,18 +3,11 @@ package carpet.fga.mixin;
 
 import carpet.fga.FGASettings;
 import carpet.fga.NewFeatureOptions;
-//#if MC < 26.3
-import net.minecraft.tags.FluidTags;
-//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 //#if MC >= 26.1
-//#if MC < 26.3
-//$$ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
-//#endif
 //$$ import net.minecraft.world.entity.vehicle.minecart.Minecart;
 //#else
-import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.entity.vehicle.Minecart;
 //#endif
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,19 +22,10 @@ public abstract class PlayerVehicleCapacityMixin {
         int limit = NewFeatureOptions.capacity(FGASettings.playerVehicleCapacity);
         if (limit == 0 || !(passenger instanceof Player)) return;
         Entity vehicle = (Entity) (Object) this;
-        // 2026-12-05T19:40+08:00 重构：26.3 的可乘坐矿车沿用 Entity 的判断，船在 AbstractBoat 中自行判断
+        // 2026-12-06T17:36+08:00 移植：矿车使用 Entity 的判断，各版本的船在自己的载客方法中检查座位数
         if (vehicle instanceof Minecart cart) {
             cir.setReturnValue(cart.getPassengers().size() < limit);
         }
-        //#if MC < 26.3
-        //#if MC >= 26.1
-        //$$ else if (vehicle instanceof AbstractBoat boat) {
-        //#else
-        else if (vehicle instanceof Boat boat) {
-        //#endif
-            cir.setReturnValue(boat.getPassengers().size() < limit && !boat.isEyeInFluid(FluidTags.WATER));
-        }
-        //#endif
     }
 }
 //#endif

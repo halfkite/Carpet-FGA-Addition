@@ -28,21 +28,15 @@ public abstract class ChunkMapRegenerationMixin {
     @Final
     ServerLevel level;
 
-    //#if MC == 26.3
-    //$$ // 2026-12-05T22:02+08:00 重构：在 ChunkMap 本身调用原版建块方法，保持延迟重生成的标记顺序
-    //$$ @Shadow protected abstract ChunkAccess createEmptyChunk(ChunkPos pos);
-    //#endif
+    // 2026-12-06T17:36+08:00 重构：在 ChunkMap 本身调用原版建块方法，保持延迟重生成的标记顺序
+    @Shadow protected abstract ChunkAccess createEmptyChunk(ChunkPos pos);
 
     @Inject(method = "scheduleChunkLoad", at = @At("HEAD"), cancellable = true)
     private void carpetFga$regenerateInsteadOfLoading(ChunkPos pos,
                                                       CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir) {
         String dimension = this.level.dimension().location().toString();
         if (TerrainRegenerationManager.shouldRegenerateFromScratch(pos, dimension)) {
-            //#if MC == 26.3
-            //$$ ChunkAccess fresh = createEmptyChunk(pos);
-            //#else
-            ChunkAccess fresh = ((ChunkMapRegenerationAccessor) this).carpetFga$createEmptyChunk(pos);
-            //#endif
+            ChunkAccess fresh = createEmptyChunk(pos);
             TerrainRegenerationManager.markRegenerated(pos, dimension);
             cir.setReturnValue(CompletableFuture.completedFuture(fresh));
         }

@@ -56,9 +56,6 @@
         "PossessionLogoutMixin",
         //#endif
         "PossessionPlayerNameMixin",
-        //#if MC < 26.3
-        "PossessionPlayerInfoMixin",
-        //#endif
         //#endif
         //#if MC >= 1.20
         "PlayerCommandMixin",
@@ -66,8 +63,8 @@
         "LivingEntityMixin",
         "MobMixin",
         "MobBackpackMixin",
-        //#if MC == 26.3
-        //$$ "MobBackpackDataFixMixin",
+        "MobBackpackDataFixMixin",
+        //#if MC > 1.21.1
         //$$ "CarpetLegacyRuleDefaultsMixin",
         //#endif
         "PiglinAiMixin",
@@ -157,9 +154,6 @@
         ,"ChunkMapLoadedChunksAccessor"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
-        //#if MC < 26.3
-        ,"ChunkMapRegenerationAccessor"
-        //#endif
         ,"ChunkAccessLevelAccessor",
         "ChunkMapRegenerationMixin"
         //#endif
@@ -177,12 +171,6 @@
         //#if MC >= 1.21 && MC <= 26.3
         ,"EnchantmentMaxLevelMixin",
         "AnvilMenuEnchantmentAdditionMixin"
-        //#if MC < 26.3
-        ,"ItemCombinerMenuAccessor"
-        //#endif
-        //#endif
-        //#if MC >= 1.20.1 && MC < 26.3
-        ,"ResilientPlantBlockStateMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"ComparatorBlockThroughBlocksMixin",
@@ -204,8 +192,7 @@
         "StonecutterMenuDeepslateMixin"
         //#endif
         //#if MC == 1.21.1
-        ,"StonecutterMenuAccessor",
-        "CarpetRuleDescriptionMixin"
+        ,"CarpetRuleDescriptionMixin"
         //#endif
         // 2026-12-05T20:45+08:00 重构：26.3 客户端与服务端使用相同的光源方块破坏进度钩子
         //#if MC == 1.21.1 || MC == 26.3
@@ -242,10 +229,6 @@
         "DistanceManagerPlayerLoadDistanceAccessor",
         "ServerGamePacketListenerPlayerLoadDistanceMixin",
         "EntityPlayerMPFakeMixin"
-        //#endif
-        //#if MC >= 1.21 && MC < 26.3
-        ,"EntityDropRemovalLootMixin",
-        "EntityDropRemovalEquipmentMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"ResilientBlockStateMixin"
@@ -338,9 +321,6 @@
         //#endif
         //#if MC <= 26.3
         ,"ItemEntityMixin",
-        //#if MC < 26.3
-        "ItemEntityAccessor",
-        //#endif
         "HopperBlockEntityMixin",
         "ServerLevelMixin"
         //#endif
@@ -364,13 +344,7 @@
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"NetherPortalStateMixin",
-        //#if MC < 26.3
-        "LightEngineAccessor",
-        //#endif
         "NetherPortalLightEngineMixin"
-        //#if MC < 26.3
-        ,"NetherPortalLightUpdateMixin"
-        //#endif
         //#endif
         //#if MC == 1.20.1
         //$$ ,"ClientboundRespawnPacketAccessor"

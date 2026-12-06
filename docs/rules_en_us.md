@@ -214,7 +214,7 @@ Allows destroyed End gateways to regenerate after the Ender Dragon is killed. On
 
 ### Fake Player Profile Preload(fakePlayerProfilePreload)
 
-On 26.3 the rule applies to `/player <name> spawn` commands, while mods that spawn players directly retain their own profile and callback handling
+On supported Minecraft versions starting with 1.21.2 the rule applies to `/player <name> spawn` commands, while mods that spawn players directly retain their own profile and callback handling
 
 Asynchronously queries a player profile before summoning a fake player so authentication requests do not block the server thread<br>`false`: keeps Carpet’s synchronous profile lookup<br>`always`: asynchronously preloads the profile before every summon<br>`adaptive`: the first summon keeps the original behavior; a second summon within 30 seconds opens a two-minute preload window, and each summon in the window resets its remaining time
 

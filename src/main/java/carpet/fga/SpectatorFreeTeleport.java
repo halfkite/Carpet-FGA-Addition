@@ -12,11 +12,7 @@ import net.minecraft.world.entity.Entity;
 //$$ import net.minecraft.server.permissions.Permissions;
 //#endif
 
-//#if MC == 26.3
-//$$ import carpet.CarpetServer;
-//#else
-import java.lang.reflect.Field;
-//#endif
+import carpet.CarpetServer;
 import java.util.Collection;
 
 /**
@@ -58,32 +54,15 @@ public final class SpectatorFreeTeleport {
      * into a way for operators to regain broader teleport authority.
      */
     public static boolean isOperatorCheatPreventionEnabled() {
-        //#if MC == 26.3
-        //$$ return isRuleEnabled("opPlayerNoCheat") || isRuleEnabled("preventAdministratorCheat");
-        //#else
-        return readBooleanRule("carpettisaddition.CarpetTISAdditionSettings", "opPlayerNoCheat")
-                || readBooleanRule("club.mcams.carpet.AmsServerSettings", "preventAdministratorCheat");
-        //#endif
+        return isRuleEnabled("opPlayerNoCheat") || isRuleEnabled("preventAdministratorCheat");
     }
 
-    //#if MC == 26.3
-    //$$ // 2026-12-05T18:51+08:00 重构：从 Carpet 读取规则当前值，兼容 AMS 设置类改名与运行时开关
-    //$$ private static boolean isRuleEnabled(String name) {
-    //$$     var settings = CarpetServer.settingsManager;
-    //$$     var rule = settings == null ? null : settings.getCarpetRule(name);
-    //$$     return rule != null && Boolean.TRUE.equals(rule.value());
-    //$$ }
-    //#else
-    private static boolean readBooleanRule(String className, String fieldName) {
-        try {
-            Class<?> settingsClass = Class.forName(className, false, SpectatorFreeTeleport.class.getClassLoader());
-            Field field = settingsClass.getField(fieldName);
-            return field.getType() == boolean.class && field.getBoolean(null);
-        } catch (ReflectiveOperationException | LinkageError ignored) {
-            return false;
-        }
+    // 2026-12-05T18:51+08:00 重构：从 Carpet 读取规则当前值，兼容 AMS 设置类改名与运行时开关
+    private static boolean isRuleEnabled(String name) {
+        var settings = CarpetServer.settingsManager;
+        var rule = settings == null ? null : settings.getCarpetRule(name);
+        return rule != null && Boolean.TRUE.equals(rule.value());
     }
-    //#endif
 
     public static boolean isPermissionBypassingSpectator(CommandSourceStack source) {
         if (!"true".equals(FGASettings.spectatorFreeTeleport)) {

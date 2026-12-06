@@ -57,10 +57,8 @@ public final class TerrainRegenerationManager {
     /** Live runs: confirmed tasks being applied right now, no restart needed. Chunk generation reads
      * this from worker threads, so it has to be concurrent. */
     private static final Map<UUID, LiveState> LIVE = new ConcurrentHashMap<>();
-    //#if MC == 26.3
-    //$$ // 2026-12-06T16:26+08:00 重构：运行中失败的清除任务复用首次完整快照，避免以部分清除后的地形重新拍摄备份
-    //$$ private static final Map<UUID, Path> CLEAR_RETRY_BACKUPS = new HashMap<>();
-    //#endif
+    // 2026-12-06T16:26+08:00 重构：运行中失败的清除任务复用首次完整快照，避免以部分清除后的地形重新拍摄备份
+    private static final Map<UUID, Path> CLEAR_RETRY_BACKUPS = new HashMap<>();
     /** Chunks that generate from scratch the next time they are loaded, per dimension. Filled by a
      * regeneration task and consumed by the chunk load hook. */
     private static final Map<String, Set<Long>> REGENERATE_ON_LOAD = new ConcurrentHashMap<>();
@@ -211,11 +209,7 @@ public final class TerrainRegenerationManager {
      * {@link #shouldRegenerateFromScratch}), so chunks that are in memory right now are waited for
      * and reported instead of being force unloaded.
      */
-    //#if MC == 26.3
-    //$$ private static Task confirmedTask(UUID id) throws IOException {
-    //#else
-    public static synchronized Task run(UUID id) throws IOException {
-    //#endif
+    private static Task confirmedTask(UUID id) throws IOException {
         ensureWritable();
         Task task = TASKS.stream().filter(t -> t.id.equals(id)).findFirst().orElse(null);
         if (task == null) throw new IllegalArgumentException("task not found / 任务不存在");
@@ -223,43 +217,41 @@ public final class TerrainRegenerationManager {
         if (task.status != Status.CONFIRMED) {
             throw new IllegalArgumentException("only a confirmed task can run / 只有已确认的任务可以执行");
         }
-        //#if MC == 26.3
-    //$$     return task;
-    //$$ }
-    //$$
-    //$$ // 2026-12-06T16:26+08:00 重构：仅在状态切换时持有管理器锁，维度刷盘期间区块工作线程仍可登记重生成结果
-    //$$ public static Task run(UUID id) throws IOException {
-    //$$     Task task;
-    //$$     Task preparing;
-    //$$     Path backup;
-    //$$     synchronized (TerrainRegenerationManager.class) {
-    //$$         task = confirmedTask(id);
-    //$$         if (task.type == Type.REGENERATE) return startTask(task, null);
-    //$$         preparing = task.withStatus(Status.PREPARED, null);
-    //$$         replace(preparing);
-    //$$         backup = CLEAR_RETRY_BACKUPS.get(id);
-    //$$     }
-    //$$     try {
-    //$$         if (backup == null) {
-    //$$             backup = snapshotClear(task);
-    //$$         } else if (!Files.isDirectory(backup)) {
-    //$$             throw new IOException("original backup unavailable / 原备份不可用: " + backup);
-    //$$         }
-    //$$     } catch (IOException | RuntimeException failure) {
-    //$$         synchronized (TerrainRegenerationManager.class) {
-    //$$             if (TASKS.contains(preparing)) replace(task.withStatus(Status.FAILED, failure.toString()));
-    //$$         }
-    //$$         throw failure;
-    //$$     }
-    //$$     synchronized (TerrainRegenerationManager.class) {
-    //$$         if (!TASKS.contains(preparing)) throw new IOException("task no longer prepared / 任务已结束");
-    //$$         return startTask(task, backup);
-    //$$     }
-    //$$ }
-    //$$
-    //$$ private static Task startTask(Task task, Path backup) throws IOException {
-    //$$     UUID id = task.id;
-        //#endif
+        return task;
+    }
+
+    // 2026-12-06T16:26+08:00 重构：仅在状态切换时持有管理器锁，维度刷盘期间区块工作线程仍可登记重生成结果
+    public static Task run(UUID id) throws IOException {
+        Task task;
+        Task preparing;
+        Path backup;
+        synchronized (TerrainRegenerationManager.class) {
+            task = confirmedTask(id);
+            if (task.type == Type.REGENERATE) return startTask(task, null);
+            preparing = task.withStatus(Status.PREPARED, null);
+            replace(preparing);
+            backup = CLEAR_RETRY_BACKUPS.get(id);
+        }
+        try {
+            if (backup == null) {
+                backup = snapshotClear(task);
+            } else if (!Files.isDirectory(backup)) {
+                throw new IOException("original backup unavailable / 原备份不可用: " + backup);
+            }
+        } catch (IOException | RuntimeException failure) {
+            synchronized (TerrainRegenerationManager.class) {
+                if (TASKS.contains(preparing)) replace(task.withStatus(Status.FAILED, failure.toString()));
+            }
+            throw failure;
+        }
+        synchronized (TerrainRegenerationManager.class) {
+            if (!TASKS.contains(preparing)) throw new IOException("task no longer prepared / 任务已结束");
+            return startTask(task, backup);
+        }
+    }
+
+    private static Task startTask(Task task, Path backup) throws IOException {
+        UUID id = task.id;
         if (task.type == Type.REGENERATE) {
             // Lazy mode: only mark the chunks. They generate from scratch the next time they are loaded,
             // which is the same generation a player triggers by walking in, so nothing is loaded or
@@ -278,12 +270,6 @@ public final class TerrainRegenerationManager {
                     shortId(task.id), marked.chunks(), task.dimension);
             return marked;
         }
-        //#if MC < 26.3
-        Path backup = worldRoot.resolve("config/carpetfgaaddition/terrain-regeneration-backups")
-                .resolve(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")))
-                .resolve(task.id.toString());
-        Files.createDirectories(backup);
-        //#endif
         LiveState state = new LiveState(task, backup);
         if (task.type == Type.CLEAR) {
             // Clearing also touches the fluid border just outside the box, so those chunks load too.
@@ -422,9 +408,6 @@ public final class TerrainRegenerationManager {
             LevelChunk chunk = level.getChunkSource().getChunkNow(FGACompat.chunkX(pos), FGACompat.chunkZ(pos));
             if (chunk == null) continue;
             if (isTaskChunk(state.task, pos)) {
-                //#if MC < 26.3
-                backupChunkFiles(state, pos);
-                //#endif
                 clearEntireChunk(chunk, level);
                 clearChunkPoi(level, pos);
                 removeEntities(level, pos);
@@ -463,9 +446,9 @@ public final class TerrainRegenerationManager {
     }
 
 
-    
-    
-    
+
+
+
     private static boolean isTaskChunk(Task task, ChunkPos pos) {
         return FGACompat.chunkX(pos) >= task.minChunkX && FGACompat.chunkX(pos) <= task.maxChunkX
                 && FGACompat.chunkZ(pos) >= task.minChunkZ && FGACompat.chunkZ(pos) <= task.maxChunkZ;
@@ -480,92 +463,72 @@ public final class TerrainRegenerationManager {
         }
     }
 
-    //#if MC == 26.3
-    //$$ private static final java.util.regex.Pattern EXTERNAL_CHUNK_FILE =
-    //$$         java.util.regex.Pattern.compile("c\\.(-?[0-9]{1,10})\\.(-?[0-9]{1,10})\\.mcc");
-    //$$
-    //$$ // 2026-12-06T16:26+08:00 重构：将维度的区块、实体和 POI 刷盘，所有文件复制完成后才发布该次备份
-    //$$ private static Path snapshotClear(Task task) throws IOException {
-    //$$     MinecraftServer server = serverOrNull();
-    //$$     ServerLevel level = server == null ? null : level(server, task.dimension);
-    //$$     if (level == null) throw new IOException("dimension is not loaded / 维度未加载: " + task.dimension);
-    //$$     level.save(null, true, false);
-    //$$     Path dimension = DimensionType.getStorageFolder(level.dimension(), worldRoot);
-    //$$     Path backup = worldRoot.resolve("config/carpetfgaaddition/terrain-regeneration-backups")
-    //$$             .resolve(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")))
-    //$$             .resolve(task.id.toString());
-    //$$     Path parent = Files.createDirectories(backup.getParent());
-    //$$     if (!Files.notExists(backup)) throw new FileAlreadyExistsException(backup.toString());
-    //$$     Path staging = Files.createTempDirectory(parent, ".partial-");
-    //$$     try {
-    //$$         int padding = Math.ceilDiv(FLUID_BORDER, SectionPos.SECTION_SIZE);
-    //$$         ChunkPos first = new ChunkPos(task.minChunkX - padding, task.minChunkZ - padding);
-    //$$         ChunkPos last = new ChunkPos(task.maxChunkX + padding, task.maxChunkZ + padding);
-    //$$         for (String type : List.of("region", "entities", "poi")) {
-    //$$             Path source = dimension.resolve(type);
-    //$$             if (!Files.notExists(source)) copyClearRegions(source, staging.resolve(type), first, last);
-    //$$         }
-    //$$         return Files.move(staging, backup, StandardCopyOption.ATOMIC_MOVE);
-    //$$     } catch (IOException | RuntimeException failure) {
-    //$$         try {
-    //$$             org.apache.commons.io.file.PathUtils.deleteDirectory(staging);
-    //$$         } catch (IOException cleanup) {
-    //$$             failure.addSuppressed(cleanup);
-    //$$         }
-    //$$         throw failure;
-    //$$     }
-    //$$ }
-    //$$
-    //$$ // 2026-12-06T16:26+08:00 重构：逐个复制受影响的 Region，每个目录只扫描一次外置数据，保留同 Region 范围外的区块
-    //$$ private static void copyClearRegions(Path source, Path target, ChunkPos first, ChunkPos last) throws IOException {
-    //$$     if (!Files.isDirectory(source)) throw new IOException("unreadable region directory / 无法读取区域目录: " + source);
-    //$$     Set<String> regions = new HashSet<>();
-    //$$     for (int x = first.getRegionX(); x <= last.getRegionX(); x++) {
-    //$$         for (int z = first.getRegionZ(); z <= last.getRegionZ(); z++) {
-    //$$             String name = "r." + x + "." + z + ".mca";
-    //$$             Path file = source.resolve(name);
-    //$$             if (Files.notExists(file)) continue;
-    //$$             if (regions.isEmpty()) Files.createDirectory(target);
-    //$$             copyClearFile(file, target);
-    //$$             regions.add(name);
-    //$$         }
-    //$$     }
-    //$$     if (regions.isEmpty()) return;
-    //$$     try (DirectoryStream<Path> files = Files.newDirectoryStream(source, "c.*.*.mcc")) {
-    //$$         for (Path file : files) {
-    //$$             var match = EXTERNAL_CHUNK_FILE.matcher(file.getFileName().toString());
-    //$$             if (!match.matches()) continue;
-    //$$             long x = Math.floorDiv(Long.parseLong(match.group(1)), ChunkPos.REGION_SIZE);
-    //$$             long z = Math.floorDiv(Long.parseLong(match.group(2)), ChunkPos.REGION_SIZE);
-    //$$             if (regions.contains("r." + x + "." + z + ".mca")) copyClearFile(file, target);
-    //$$         }
-    //$$     }
-    //$$ }
-    //$$
-    //$$ private static void copyClearFile(Path file, Path target) throws IOException {
-    //$$     if (!Files.isRegularFile(file)) throw new IOException("unreadable region data / 无法读取区域文件: " + file);
-    //$$     Files.copy(file, target.resolve(file.getFileName()), StandardCopyOption.COPY_ATTRIBUTES);
-    //$$ }
-    //#else
-    /** Copies the stored data of one chunk into the live run's backup folder, without deleting it. */
-    private static void backupChunkFiles(LiveState state, ChunkPos pos) throws IOException {
-        ResourceKey<Level> key = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
-                //#if MC >= 1.21
-                ResourceLocation.parse(state.task.dimension));
-                //#else
-                //$$ new ResourceLocation(state.task.dimension));
-                //#endif
-        Path dimensionPath = DimensionType.getStorageFolder(key, worldRoot);
-        for (String type : List.of("region", "entities", "poi")) {
-            Path folder = dimensionPath.resolve(type);
-            if (!Files.isDirectory(folder)) continue;
-            Path region = regionFile(folder, pos);
-            if (!Files.isRegularFile(region)) continue;
-            copyRegionFile(folder, type, pos, state.backup, state.copied);
+    private static final java.util.regex.Pattern EXTERNAL_CHUNK_FILE =
+            java.util.regex.Pattern.compile("c\\.(-?[0-9]{1,10})\\.(-?[0-9]{1,10})\\.mcc");
+
+    // 2026-12-06T16:26+08:00 重构：将维度的区块、实体和 POI 刷盘，所有文件复制完成后才发布该次备份
+    // 2026-12-06T17:04+08:00 移植：同一任务在各版本保存整个维度后建立首次快照
+    private static Path snapshotClear(Task task) throws IOException {
+        MinecraftServer server = serverOrNull();
+        ServerLevel level = server == null ? null : level(server, task.dimension);
+        if (level == null) throw new IOException("dimension is not loaded / 维度未加载: " + task.dimension);
+        level.save(null, true, false);
+        Path dimension = DimensionType.getStorageFolder(level.dimension(), worldRoot);
+        Path backup = worldRoot.resolve("config/carpetfgaaddition/terrain-regeneration-backups")
+                .resolve(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")))
+                .resolve(task.id.toString());
+        Path parent = Files.createDirectories(backup.getParent());
+        if (!Files.notExists(backup)) throw new FileAlreadyExistsException(backup.toString());
+        Path staging = Files.createTempDirectory(parent, ".partial-");
+        try {
+            int padding = Math.ceilDiv(FLUID_BORDER, SectionPos.SECTION_SIZE);
+            ChunkPos first = new ChunkPos(task.minChunkX - padding, task.minChunkZ - padding);
+            ChunkPos last = new ChunkPos(task.maxChunkX + padding, task.maxChunkZ + padding);
+            for (String type : List.of("region", "entities", "poi")) {
+                Path source = dimension.resolve(type);
+                if (!Files.notExists(source)) copyClearRegions(source, staging.resolve(type), first, last);
+            }
+            return Files.move(staging, backup, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException | RuntimeException failure) {
+            try {
+                org.apache.commons.io.file.PathUtils.deleteDirectory(staging);
+            } catch (IOException cleanup) {
+                failure.addSuppressed(cleanup);
+            }
+            throw failure;
         }
     }
 
-    //#endif
+    // 2026-12-06T16:26+08:00 重构：逐个复制受影响的 Region，每个目录只扫描一次外置数据，保留同 Region 范围外的区块
+    private static void copyClearRegions(Path source, Path target, ChunkPos first, ChunkPos last) throws IOException {
+        if (!Files.isDirectory(source)) throw new IOException("unreadable region directory / 无法读取区域目录: " + source);
+        Set<String> regions = new HashSet<>();
+        for (int x = first.getRegionX(); x <= last.getRegionX(); x++) {
+            for (int z = first.getRegionZ(); z <= last.getRegionZ(); z++) {
+                String name = "r." + x + "." + z + ".mca";
+                Path file = source.resolve(name);
+                if (Files.notExists(file)) continue;
+                if (regions.isEmpty()) Files.createDirectory(target);
+                copyClearFile(file, target);
+                regions.add(name);
+            }
+        }
+        if (regions.isEmpty()) return;
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(source, "c.*.*.mcc")) {
+            for (Path file : files) {
+                var match = EXTERNAL_CHUNK_FILE.matcher(file.getFileName().toString());
+                if (!match.matches()) continue;
+                long x = Math.floorDiv(Long.parseLong(match.group(1)), ChunkPos.REGION_SIZE);
+                long z = Math.floorDiv(Long.parseLong(match.group(2)), ChunkPos.REGION_SIZE);
+                if (regions.contains("r." + x + "." + z + ".mca")) copyClearFile(file, target);
+            }
+        }
+    }
+
+    private static void copyClearFile(Path file, Path target) throws IOException {
+        if (!Files.isRegularFile(file)) throw new IOException("unreadable region data / 无法读取区域文件: " + file);
+        Files.copy(file, target.resolve(file.getFileName()), StandardCopyOption.COPY_ATTRIBUTES);
+    }
 
     /** Drops every point of interest of one chunk, so a cleared area keeps no stale village data. */
     private static void clearChunkPoi(ServerLevel level, ChunkPos pos) {
@@ -653,11 +616,7 @@ public final class TerrainRegenerationManager {
     }
 
     private static void finishLive(MinecraftServer server, LiveState state, Status status, String error) {
-        //#if MC == 26.3
-        //$$ ServerLevel level = server == null ? null : level(server, state.task.dimension);
-        //#else
-        ServerLevel level = level(server, state.task.dimension);
-        //#endif
+        ServerLevel level = server == null ? null : level(server, state.task.dimension);
         if (level != null) {
             for (long key : state.ticketed) {
                 ChunkPos pos = unpackChunk(key);
@@ -675,11 +634,7 @@ public final class TerrainRegenerationManager {
             state.owner.sendSystemMessage(FGAText.text("carpet.fga.terrain_regeneration.skipped_loaded",
                     state.loadedNow));
         }
-        //#if MC == 26.3
-        //$$ if (status != Status.CANCELLED && state.owner != null && !state.owner.isRemoved()) {
-        //#else
-        if (state.owner != null && !state.owner.isRemoved()) {
-        //#endif
+        if (status != Status.CANCELLED && state.owner != null && !state.owner.isRemoved()) {
             state.owner.sendSystemMessage(FGAText.text(
                     status == Status.COMPLETE
                             ? "carpet.fga.terrain_regeneration.complete"
@@ -691,13 +646,11 @@ public final class TerrainRegenerationManager {
                 state.task.minChunkX + "," + state.task.minChunkZ,
                 state.task.maxChunkX + "," + state.task.maxChunkZ,
                 state.task.dimension, state.loadedNow, seconds);
-        //#if MC == 26.3
-        //$$ if (state.task.type == Type.CLEAR && status == Status.FAILED) {
-        //$$     CLEAR_RETRY_BACKUPS.put(state.task.id, state.backup);
-        //$$ } else {
-        //$$     CLEAR_RETRY_BACKUPS.remove(state.task.id);
-        //$$ }
-        //#endif
+        if (state.task.type == Type.CLEAR && status == Status.FAILED) {
+            CLEAR_RETRY_BACKUPS.put(state.task.id, state.backup);
+        } else {
+            CLEAR_RETRY_BACKUPS.remove(state.task.id);
+        }
         replace(state.task.withStatus(status, error));
         markSources(state.task.sources, status, error);
         try { save(); } catch (IOException exception) { LOGGER.error("Failed to save terrain task result", exception); }
@@ -757,44 +710,37 @@ public final class TerrainRegenerationManager {
         return confirmed;
     }
 
-    //#if MC == 26.3
-    //$$ enum Cancellation { RUNNING, PENDING, NOT_FOUND }
-    //$$
-    //$$ public static boolean cancel(UUID id) throws IOException {
-    //$$     return cancel(id, null) != Cancellation.NOT_FOUND;
-    //$$ }
-    //$$
-    //$$ // 2026-12-06T16:33+08:00 重构：取消运行中的任务统一释放区块票和进度条，并按实际命令接收者通知在线创建者
-    //$$ static synchronized Cancellation cancel(UUID id, net.minecraft.commands.CommandSourceStack source) throws IOException {
-    //$$     LiveState live = LIVE.remove(id);
-    //$$     if (live != null) {
-    //$$         MinecraftServer server = serverOrNull();
-    //$$         finishLive(server, live, Status.CANCELLED, null);
-    //$$         ServerPlayer owner = onlineCreator(server, live.task.creator);
-    //$$         // Vanilla withSource returns the original stack when this player already receives its command output.
-    //$$         if (owner != null && (source == null || source.withSource(owner.commandSource()) != source)) {
-    //$$             owner.sendSystemMessage(FGAText.text("carpet.fga.terrain_regeneration.message.cancelled"));
-    //$$         }
-    //$$         return Cancellation.RUNNING;
-    //$$     }
-    //#else
-    public static synchronized boolean cancel(UUID id) throws IOException {
+    enum Cancellation { RUNNING, PENDING, NOT_FOUND }
+
+    public static boolean cancel(UUID id) throws IOException {
+        return cancel(id, null) != Cancellation.NOT_FOUND;
+    }
+
+    // 2026-12-06T16:33+08:00 重构：取消运行中的任务统一释放区块票和进度条，并按实际命令接收者通知在线创建者
+    static synchronized Cancellation cancel(UUID id, net.minecraft.commands.CommandSourceStack source) throws IOException {
         LiveState live = LIVE.remove(id);
         if (live != null) {
-            MinecraftServer server = CarpetServer.minecraft_server;
-            if (server != null) finishLive(server, live, Status.CANCELLED, null);
+            MinecraftServer server = serverOrNull();
+            finishLive(server, live, Status.CANCELLED, null);
+            ServerPlayer owner = onlineCreator(server, live.task.creator);
+            // Vanilla withSource returns the original stack when this player already receives its command output.
+            if (owner != null && (source == null || source.withSource(
+                        //#if MC >= 1.21.2
+                        //$$ owner.commandSource()
+                        //#else
+                        owner
+                        //#endif
+                        ) != source)) {
+                owner.sendSystemMessage(FGAText.text("carpet.fga.terrain_regeneration.message.cancelled"));
+            }
+            return Cancellation.RUNNING;
         }
-    //#endif
         ensureWritable();
         boolean removed = DRAFTS.remove(id) != null;
         removed |= TASKS.removeIf(task -> task.id.equals(id)
                 && (task.status == Status.CONFIRMED || task.status == Status.DRAFT));
         if (removed) save();
-        //#if MC == 26.3
-        //$$ return removed ? Cancellation.PENDING : Cancellation.NOT_FOUND;
-        //#else
-        return removed;
-        //#endif
+        return removed ? Cancellation.PENDING : Cancellation.NOT_FOUND;
     }
 
     /** Puts a failed task back to confirmed so it can run again from its existing backup. */
@@ -1089,9 +1035,7 @@ public final class TerrainRegenerationManager {
             state.bossBar = null;
             state.owner = null;
         }
-        //#if MC == 26.3
-        //$$ CLEAR_RETRY_BACKUPS.clear();
-        //#endif
+        CLEAR_RETRY_BACKUPS.clear();
         LIVE.clear();
         REGENERATE_ON_LOAD.clear();
         CLEANUP_AFTER_LOAD.clear();

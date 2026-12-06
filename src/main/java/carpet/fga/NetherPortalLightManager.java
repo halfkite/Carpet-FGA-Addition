@@ -30,9 +30,7 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-//#if MC == 26.3
-//$$ import java.util.concurrent.CompletableFuture;
-//#endif
+import java.util.concurrent.CompletableFuture;
 
 /** Tracks portals created while the feature is active and queues light refreshes only when enabled. */
 public final class NetherPortalLightManager {
@@ -52,11 +50,7 @@ public final class NetherPortalLightManager {
      * This avoids rebuilding and parsing the complete saved-data set during large pastes.
      */
     private static final Map<ServerLevel, Set<Long>> PORTAL_SNAPSHOTS = new ConcurrentHashMap<>();
-    //#if MC == 26.3
-    //$$ private static final Map<ServerLevel, CompletableFuture<Set<Long>>> LIGHT_BATCHES = new IdentityHashMap<>();
-    //#else
-    private static boolean clientRefreshArmed;
-    //#endif
+    private static final Map<ServerLevel, CompletableFuture<Set<Long>>> LIGHT_BATCHES = new IdentityHashMap<>();
 
     private NetherPortalLightManager() {
     }
@@ -74,15 +68,14 @@ public final class NetherPortalLightManager {
 
     public static void onBlockStateChange(ServerLevel level, BlockPos position,
                                            BlockState oldState, BlockState newState) {
-        //#if MC == 26.3
-        //$$ // 2026-12-06T14:46+08:00 重构：关规则期间拆门也要清掉旧坐标标记，避免原址重建后被当作新门
-        //$$ boolean active = isActive();
-        //$$ boolean wasPortal = oldState.is(Blocks.NETHER_PORTAL);
-        //$$ if (!active && (!wasPortal || !PORTAL_SNAPSHOTS.containsKey(level))) return;
-        //#else
-        if (!isActive()) return;
+        // 2026-12-06T14:46+08:00 重构：关规则期间拆门也要清掉旧坐标标记，避免原址重建后被当作新门
+        boolean active = isActive();
         boolean wasPortal = oldState.is(Blocks.NETHER_PORTAL);
+        if (!active && !wasPortal) return;
+        //#if MC != 1.21.1
+        //$$ if (!active && !PORTAL_SNAPSHOTS.containsKey(level)) return;
         //#endif
+        // 2026-12-06T17:36+08:00 移植：1.21.1 关闭规则启动时仍可能有上次保存的门标记，拆门时也须清理
         boolean isPortal = newState.is(Blocks.NETHER_PORTAL);
         if (wasPortal == isPortal) return;
 
@@ -94,9 +87,7 @@ public final class NetherPortalLightManager {
         //#endif
         if (changed) {
             updateSnapshot(level, position, isPortal);
-            //#if MC == 26.3
-            //$$ if (!active) return;
-            //#endif
+            if (!active) return;
             level.getChunkSource().getLightEngine().checkBlock(position);
             //#if MC >= 26.1
             //$$ queueClientRefresh(level, ChunkPos.containing(position));
@@ -114,99 +105,43 @@ public final class NetherPortalLightManager {
 
     /** Sends vanilla light packets after the threaded server light engine has applied queued checks. */
     public static void tick(MinecraftServer server) {
-        //#if MC == 26.3
-        //$$ // 2026-12-06T15:00+08:00 重构：等方块更新经过一次服务端广播且该批光照计算完成，再发光照包
-        //$$ if (!isActive()) {
-        //$$     PENDING_CLIENT_REFRESHES.clear();
-        //$$     LIGHT_BATCHES.clear();
-        //$$     return;
-        //$$ }
-        //$$ if (PENDING_CLIENT_REFRESHES.isEmpty() && LIGHT_BATCHES.isEmpty()) return;
-        //$$ for (ServerLevel level : server.getAllLevels()) {
-        //$$     var previous = LIGHT_BATCHES.get(level);
-        //$$     if (previous != null) {
-        //$$         if (!previous.isDone()) continue;
-        //$$         LIGHT_BATCHES.remove(level);
-        //$$         Set<Long> neighbors = new HashSet<>();
-        //$$         for (long source : previous.join()) addLightNeighbors(neighbors, ChunkPos.unpack(source));
-        //$$         for (long neighbor : neighbors) sendBlockLightUpdate(level, ChunkPos.unpack(neighbor));
-        //$$     }
-        //$$     Set<Long> sources = PENDING_CLIENT_REFRESHES.remove(level);
-        //$$     if (sources == null) continue;
-        //$$     var engine = level.getChunkSource().getLightEngine();
-        //$$     var checks = sources.stream().map(ChunkPos::unpack)
-        //$$             .filter(chunk -> level.hasChunk(chunk.x(), chunk.z()))
-        //$$             .map(chunk -> engine.waitForPendingTasks(chunk.x(), chunk.z()))
-        //$$             .toArray(CompletableFuture<?>[]::new);
-        //$$     LIGHT_BATCHES.put(level, CompletableFuture.allOf(checks).thenApply(ignored -> sources));
-        //$$ }
-        //#else
+        // 2026-12-06T17:36+08:00 重构：等方块更新经过一次服务端广播且该批光照计算完成，再发光照包
         if (!isActive()) {
             PENDING_CLIENT_REFRESHES.clear();
-            clientRefreshArmed = false;
+            LIGHT_BATCHES.clear();
             return;
         }
-
-        if (!clientRefreshArmed) {
-            if (!PENDING_CLIENT_REFRESHES.isEmpty()) clientRefreshArmed = true;
-            return;
-        }
-
-        for (Map.Entry<ServerLevel, Set<Long>> entry : PENDING_CLIENT_REFRESHES.entrySet()) {
-            ServerLevel level = entry.getKey();
-            for (long packedChunk : entry.getValue()) {
-                //#if MC >= 26.1
-                //$$ sendBlockLightUpdate(level, ChunkPos.unpack(packedChunk));
-                //#else
-                sendBlockLightUpdate(level, new ChunkPos(packedChunk));
-                //#endif
+        if (PENDING_CLIENT_REFRESHES.isEmpty() && LIGHT_BATCHES.isEmpty()) return;
+        for (ServerLevel level : server.getAllLevels()) {
+            var previous = LIGHT_BATCHES.get(level);
+            if (previous != null) {
+                if (!previous.isDone()) continue;
+                LIGHT_BATCHES.remove(level);
+                Set<Long> neighbors = new HashSet<>();
+                for (long source : previous.join()) addLightNeighbors(neighbors, unpackChunk(source));
+                for (long neighbor : neighbors) sendBlockLightUpdate(level, unpackChunk(neighbor));
             }
-        }
-        PENDING_CLIENT_REFRESHES.clear();
-        clientRefreshArmed = false;
-        //#endif
-    }
-
-    //#if MC < 26.3
-    public static boolean hasPendingClientRefreshes(ServerLevel level) {
-        return isActive() && PENDING_CLIENT_REFRESHES.containsKey(level);
-    }
-
-    /** Called from the async light worker; dispatches pending packet refreshes to the server thread. */
-    public static void schedulePendingClientRefreshes() {
-        if (!isActive()) return;
-        for (ServerLevel level : PENDING_CLIENT_REFRESHES.keySet()) {
-            if (hasPendingClientRefreshes(level)) {
-                level.getServer().execute(() -> flushClientRefreshes(level));
-            }
+            Set<Long> sources = PENDING_CLIENT_REFRESHES.remove(level);
+            if (sources == null) continue;
+            var engine = level.getChunkSource().getLightEngine();
+            var checks = sources.stream().map(NetherPortalLightManager::unpackChunk)
+                    //#if MC >= 26.1
+                    //$$ .filter(chunk -> level.hasChunk(chunk.x(), chunk.z()))
+                    //$$ .map(chunk -> engine.waitForPendingTasks(chunk.x(), chunk.z()))
+                    //#else
+                    .filter(chunk -> level.hasChunk(chunk.x, chunk.z))
+                    .map(chunk -> engine.waitForPendingTasks(chunk.x, chunk.z))
+                    //#endif
+                    .toArray(CompletableFuture<?>[]::new);
+            LIGHT_BATCHES.put(level, CompletableFuture.allOf(checks).thenApply(ignored -> sources));
         }
     }
 
-    /** Flushes after the threaded light engine has finished the queued recalculation. */
-    public static void flushClientRefreshes(ServerLevel level) {
-        if (!isActive()) return;
-        Set<Long> pending = PENDING_CLIENT_REFRESHES.remove(level);
-        if (pending == null) return;
-        for (long packedChunk : pending) {
-            //#if MC >= 26.1
-            //$$ sendBlockLightUpdate(level, ChunkPos.unpack(packedChunk));
-            //#else
-            sendBlockLightUpdate(level, new ChunkPos(packedChunk));
-            //#endif
-        }
-        clientRefreshArmed = false;
-    }
-
-    //#endif
 
     public static void clear() {
         PENDING_CLIENT_REFRESHES.clear();
         PORTAL_SNAPSHOTS.clear();
-        //#if MC == 26.3
-        //$$ LIGHT_BATCHES.clear();
-        //#else
-        clientRefreshArmed = false;
-        //#endif
+        LIGHT_BATCHES.clear();
         //#if MC != 1.21.1
         //$$ NEW_API_DATA.clear();
         //#endif
@@ -266,10 +201,18 @@ public final class NetherPortalLightManager {
 
     private static void queueClientRefresh(ServerLevel level, ChunkPos chunkPos) {
         Set<Long> pending = PENDING_CLIENT_REFRESHES.computeIfAbsent(level, ignored -> ConcurrentHashMap.newKeySet());
-        //#if MC == 26.3
+        //#if MC >= 26.1
         //$$ pending.add(chunkPos.pack());
         //#else
-        addLightNeighbors(pending, chunkPos);
+        pending.add(chunkPos.toLong());
+        //#endif
+    }
+
+    private static ChunkPos unpackChunk(long packed) {
+        //#if MC >= 26.1
+        //$$ return ChunkPos.unpack(packed);
+        //#else
+        return new ChunkPos(packed);
         //#endif
     }
 
