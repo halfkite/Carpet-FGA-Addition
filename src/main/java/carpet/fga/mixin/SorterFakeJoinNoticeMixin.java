@@ -1,4 +1,4 @@
-//#if MC == 26.3
+//#if MC == 1.21.1 || MC == 26.3
 package carpet.fga.mixin;
 
 import carpet.fga.FakePlayerItemSortManager;
@@ -26,7 +26,7 @@ public abstract class SorterFakeJoinNoticeMixin {
                                                          Connection connection, ServerPlayer joiningPlayer,
                                                          CommonListenerCookie cookie) {
         if (FakePlayerItemSortManager.shouldSuppressSorterFakeNotice(joiningPlayer)) {
-            // Keep the dedicated-server console's system-chat record; only skip the client broadcast.
+            // 2026-12-06T18:04+08:00 重构：分类假人上线公告仅写控制台，普通玩家仍收到原版广播
             server.sendSystemMessage(message);
         } else {
             playerList.broadcastSystemMessage(message, overlay);

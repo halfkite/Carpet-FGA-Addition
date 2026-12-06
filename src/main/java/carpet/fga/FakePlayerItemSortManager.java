@@ -406,8 +406,8 @@ public final class FakePlayerItemSortManager {
     public static void onSorterPlayerLoggedOut(ServerPlayer player) {
         if (!(player instanceof EntityPlayerMPFake)) return;
         String key = player.getGameProfile().getName().toLowerCase(Locale.ROOT);
-        //#if MC != 26.3
-        SORTER_FAKE_NOTICE_NAMES.remove(key);
+        //#if MC != 26.3 && MC != 1.21.1
+        //$$ SORTER_FAKE_NOTICE_NAMES.remove(key);
         //#endif
         if (AUTO_SPAWNED_DEPOTS.remove(player.getUUID())) {
             AUTO_SPAWNED_DEPOT_NAMES.remove(key);
@@ -422,13 +422,13 @@ public final class FakePlayerItemSortManager {
         return expiry != null && (expiry == Long.MAX_VALUE || expiry >= dashboardRefreshTicks);
     }
 
-    //#if MC == 26.3
-    //$$ // 2026-12-05T21:40+08:00 重构：断开连接的公告发出后才清理分类标记，仓库假人的清理仍在 Carpet 回调执行
-    //$$ public static void clearSorterFakeNotice(ServerPlayer player) {
-    //$$     if (player instanceof EntityPlayerMPFake) {
-    //$$         SORTER_FAKE_NOTICE_NAMES.remove(player.getGameProfile().name().toLowerCase(Locale.ROOT));
-    //$$     }
-    //$$ }
+    //#if MC == 1.21.1 || MC == 26.3
+    // 2026-12-06T18:04+08:00 重构：断开连接的公告发出后才清理分类标记，仓库假人的清理仍在 Carpet 回调执行
+    public static void clearSorterFakeNotice(ServerPlayer player) {
+        if (player instanceof EntityPlayerMPFake) {
+            SORTER_FAKE_NOTICE_NAMES.remove(player.getGameProfile().getName().toLowerCase(Locale.ROOT));
+        }
+    }
     //#endif
 
     private static void refreshDashboardIfDue(MinecraftServer minecraftServer) {
