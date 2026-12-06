@@ -360,7 +360,9 @@
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"NetherPortalStateMixin",
+        //#if MC < 26.3
         "LightEngineAccessor",
+        //#endif
         "NetherPortalLightEngineMixin",
         "NetherPortalLightUpdateMixin"
         //#endif
