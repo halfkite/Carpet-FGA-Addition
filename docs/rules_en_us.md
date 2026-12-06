@@ -114,7 +114,7 @@ Controls whether a possession session may start or remain active while the contr
 
 ### QuickCraft Cross-Box Sorting(quickCraftCrossBoxSort)
 
-Allows [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) clients that support server-side cross-box sorting to use grouped and pure-box sorting in the player inventory screen. The dedicated server validates the layout before writing back to the player inventory. FGA is optional on the client. Empty boxes merge up to the server inventory stack limit, including the `stackableShulkerBoxes` Carpet rule.
+Allows [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) clients that support server-side cross-box sorting to use grouped and pure-box sorting in the player inventory or an open chest, barrel (including TIS largeBarrel), ender chest, or chest minecart. The dedicated server validates the active menu and layout before applying the sort. FGA is optional on the client. Empty boxes respect the stack limit for the selected area, including the `stackableShulkerBoxes` Carpet rule.
 
 - Type: `Boolean`
 - Default: `false`

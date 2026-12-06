@@ -114,7 +114,7 @@ false 使用被操控者的命令權限<br>
 
 ### 跨盒整理(quickCraftCrossBoxSort)
 
-允許支援伺服器端跨盒整理的 [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) 用戶端在玩家背包介面使用聚盒和純盒模式，獨立伺服器會驗證整理方案再寫回玩家背包，空盒按伺服器生效的背包堆疊上限合併，並相容 Carpet 的 `stackableShulkerBoxes`
+允許支援伺服器端跨盒整理的 [QuickCraft](https://modrinth.com/mod/quickcraft-yiyihehe) 用戶端在揹包或箱子介面使用聚盒和純盒模式。箱子、木桶（含 TIS largeBarrel）、終界箱和運輸礦車可直接在伺服器端整理。伺服器會驗證目前的選單和整理方案再寫回，空盒按所選區域的堆疊上限合併，並相容 Carpet 的 `stackableShulkerBoxes`。
 
 - 類型：`布林`
 - 預設值：`false`

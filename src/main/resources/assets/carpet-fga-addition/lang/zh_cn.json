@@ -69,7 +69,7 @@
     "carpet.rule.quickCraftEasyPlaceEntities.name":  "轻松放置实体",
     "carpet.rule.quickCraftEasyPlaceEntities.desc":  "允许 QuickCraft 客户端请求放置投影实体；服务端负责校验距离、实体数据和材料，并在成功生成时扣除材料。",
     "carpet.rule.quickCraftCrossBoxSort.name": "跨盒整理",
-    "carpet.rule.quickCraftCrossBoxSort.desc": "允许 QuickCraft 客户端请求跨盒整理背包内的潜影盒。服务端校验整理方案，再一次性应用。支持聚盒与纯盒模式。",
+    "carpet.rule.quickCraftCrossBoxSort.desc": "允许 QuickCraft 客户端请求跨盒整理背包或箱子内的潜影盒。服务端校验整理方案，再一次性应用。支持聚盒与纯盒模式。",
     "carpet.rule.fakePlayerNameLength.name":  "假人名字最大长度",
     "carpet.rule.fakePlayerNameLength.desc":  "设置假人名字最大长度（1-128），未安装 FGA 的客户端接收兼容别名；26.3 起查看完整长名需要客户端与服务端均安装对应修复版，26.3 之前使用旧版长名网络路径",
     "carpet.rule.fakePlayerNamePresets.name": "自定义假人预设名",

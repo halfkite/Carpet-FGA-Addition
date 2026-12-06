@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import carpet.fga.QuickCraftCrossBoxSortPayloads.ContainerRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Contribution;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
@@ -64,6 +65,33 @@ final class QuickCraftCrossBoxSortTest {
         } finally {
             buffer.release();
         }
+    }
+
+    @Test
+    void containerPacketKeepsTheMenuRevisionAndHighSlotBits() {
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            long slots = (1L << 53) | 1L;
+            var request = new ContainerRequest(13, 42, slots, List.of(target(1, -1, new Contribution(0, 12))));
+            ContainerRequest.CODEC.encode(buffer, request);
+            assertEquals(request, ContainerRequest.CODEC.decode(buffer));
+            assertEquals(0, buffer.readableBytes());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void doubleChestSortCanSplitFromLastSlot() {
+        var inventory = NonNullList.withSize(54, ItemStack.EMPTY);
+        inventory.set(0, box(new ItemStack(Items.STONE, 12), new ItemStack(Items.DIRT, 8)));
+        inventory.set(53, new ItemStack(Items.SHULKER_BOX, 5));
+        var layout = List.of(target(0, -1, new Contribution(0, 12)), target(52, 53, new Contribution(1, 8)));
+
+        assertEquals(new Result(Result.OK, 0, 2, 1), QuickCraftCrossBoxSort.apply(inventory, layout, ItemStack::getMaxStackSize));
+        assertEquals(12, inventory.get(0).get(DataComponents.CONTAINER).copyOne().getCount());
+        assertEquals(8, inventory.get(52).get(DataComponents.CONTAINER).copyOne().getCount());
+        assertEquals(4, inventory.get(53).getCount());
     }
 
     @Test

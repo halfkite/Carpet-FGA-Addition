@@ -16,6 +16,7 @@ import java.util.List;
 final class QuickCraftCrossBoxSortPayloads {
     static final int BOX_SIZE = 27;
     static final int INVENTORY_SIZE = Inventory.INVENTORY_SIZE;
+    static final int MAX_CONTAINER_SIZE = 54;
     private static final int MAX_PARTS_PER_CELL = 64;
 
     private QuickCraftCrossBoxSortPayloads() {
@@ -36,56 +37,86 @@ final class QuickCraftCrossBoxSortPayloads {
         static final StreamCodec<FriendlyByteBuf, Request> CODEC = StreamCodec.of(Request::write, Request::read);
 
         private static void write(FriendlyByteBuf buffer, Request request) {
-            buffer.writeVarInt(request.targets.size());
-            for (Target target : request.targets) {
-                buffer.writeVarInt(target.slot);
-                buffer.writeVarInt(target.splitFrom + 1);
-                for (List<Contribution> cell : target.cells) {
-                    buffer.writeVarInt(cell.size());
-                    for (Contribution part : cell) {
-                        buffer.writeVarInt(part.source);
-                        buffer.writeVarInt(part.count);
-                    }
-                }
-            }
+            writeTargets(buffer, request.targets);
         }
 
         private static Request read(FriendlyByteBuf buffer) {
-            int boxCount = readSize(buffer, INVENTORY_SIZE);
-            List<Target> targets = new ArrayList<>(boxCount);
-            for (int box = 0; box < boxCount; box++) {
-                int slot = buffer.readVarInt();
-                int splitFrom = buffer.readVarInt() - 1;
-                List<List<Contribution>> cells = new ArrayList<>(BOX_SIZE);
-                for (int cell = 0; cell < BOX_SIZE; cell++) {
-                    int partCount = readSize(buffer, MAX_PARTS_PER_CELL);
-                    if (partCount == 0) {
-                        cells.add(List.of());
-                        continue;
-                    }
-                    List<Contribution> parts = new ArrayList<>(partCount);
-                    for (int part = 0; part < partCount; part++) {
-                        parts.add(new Contribution(buffer.readVarInt(), buffer.readVarInt()));
-                    }
-                    cells.add(parts);
-                }
-                targets.add(new Target(slot, splitFrom, cells));
-            }
-            return new Request(targets);
-        }
-
-        private static int readSize(FriendlyByteBuf buffer, int max) {
-            int size = buffer.readVarInt();
-            if (size < 0 || size > max) {
-                throw new IllegalArgumentException("Invalid serversort v1 list length: " + size);
-            }
-            return size;
+            return new Request(readTargets(buffer, INVENTORY_SIZE));
         }
 
         @Override
         public Type<Request> type() {
             return TYPE;
         }
+    }
+
+    record ContainerRequest(int menuId, int stateId, long slots, List<Target> targets) implements CustomPacketPayload {
+        //#if MC >= 1.21.11
+        //$$ static final Type<ContainerRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath("serversort", "container_sort_v1"));
+        //#else
+        static final Type<ContainerRequest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "container_sort_v1"));
+        //#endif
+        static final StreamCodec<FriendlyByteBuf, ContainerRequest> CODEC = StreamCodec.of((buffer, request) -> {
+            buffer.writeVarInt(request.menuId);
+            buffer.writeVarInt(request.stateId);
+            buffer.writeLong(request.slots);
+            writeTargets(buffer, request.targets);
+        }, buffer -> new ContainerRequest(
+                buffer.readVarInt(), buffer.readVarInt(), buffer.readLong(), readTargets(buffer, MAX_CONTAINER_SIZE)
+        ));
+
+        @Override
+        public Type<ContainerRequest> type() {
+            return TYPE;
+        }
+    }
+
+    // 掩码中的置位按槽号从小到大组成整理区，布局使用整理区内的连续下标。
+    private static void writeTargets(FriendlyByteBuf buffer, List<Target> targets) {
+        buffer.writeVarInt(targets.size());
+        for (Target target : targets) {
+            buffer.writeVarInt(target.slot);
+            buffer.writeVarInt(target.splitFrom + 1);
+            for (List<Contribution> cell : target.cells) {
+                buffer.writeVarInt(cell.size());
+                for (Contribution part : cell) {
+                    buffer.writeVarInt(part.source);
+                    buffer.writeVarInt(part.count);
+                }
+            }
+        }
+    }
+
+    private static List<Target> readTargets(FriendlyByteBuf buffer, int maxBoxes) {
+        int boxCount = readSize(buffer, maxBoxes);
+        List<Target> targets = new ArrayList<>(boxCount);
+        for (int box = 0; box < boxCount; box++) {
+            int slot = buffer.readVarInt();
+            int splitFrom = buffer.readVarInt() - 1;
+            List<List<Contribution>> cells = new ArrayList<>(BOX_SIZE);
+            for (int cell = 0; cell < BOX_SIZE; cell++) {
+                int partCount = readSize(buffer, MAX_PARTS_PER_CELL);
+                if (partCount == 0) {
+                    cells.add(List.of());
+                    continue;
+                }
+                List<Contribution> parts = new ArrayList<>(partCount);
+                for (int part = 0; part < partCount; part++) {
+                    parts.add(new Contribution(buffer.readVarInt(), buffer.readVarInt()));
+                }
+                cells.add(parts);
+            }
+            targets.add(new Target(slot, splitFrom, cells));
+        }
+        return targets;
+    }
+
+    private static int readSize(FriendlyByteBuf buffer, int max) {
+        int size = buffer.readVarInt();
+        if (size < 0 || size > max) {
+            throw new IllegalArgumentException("Invalid serversort v1 list length: " + size);
+        }
+        return size;
     }
 
     record Result(byte status, int emptied, int remaining, int moves) implements CustomPacketPayload {

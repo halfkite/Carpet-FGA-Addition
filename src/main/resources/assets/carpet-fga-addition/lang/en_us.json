@@ -58,7 +58,7 @@
     "carpet.rule.quickCraftEasyPlaceEntities.name":  "QuickCraft Easy Place Entities",
     "carpet.rule.quickCraftEasyPlaceEntities.desc":  "Allows QuickCraft clients to request schematic entity placement. The server validates reach, entity data, and materials before consuming materials and spawning the entity.",
     "carpet.rule.quickCraftCrossBoxSort.name": "QuickCraft Cross-Box Sorting",
-    "carpet.rule.quickCraftCrossBoxSort.desc": "Allows QuickCraft clients to sort items across shulker boxes in the player inventory. The server validates and applies the layout. Supports grouped and pure-box sorting.",
+    "carpet.rule.quickCraftCrossBoxSort.desc": "Allows QuickCraft clients to sort items across shulker boxes in the player inventory or an open chest. The server validates and applies the layout. Supports grouped and pure-box sorting.",
     "carpet.rule.fakePlayerNameLength.name":  "Fake Player Name Length",
     "carpet.rule.fakePlayerNameLength.desc":  "Sets the maximum fake-player name length from 1 to 128; clients without FGA receive compatible aliases; from Minecraft 26.3, full names require the matching codec fix on both client and server, while earlier versions use the legacy long-name network path",
     "carpet.rule.fakePlayerNamePresets.name": "Custom Fake Player Presets",

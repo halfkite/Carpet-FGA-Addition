@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Contribution;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
@@ -17,36 +18,40 @@ import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Target;
 
 import static carpet.fga.QuickCraftCrossBoxSortPayloads.BOX_SIZE;
-import static carpet.fga.QuickCraftCrossBoxSortPayloads.INVENTORY_SIZE;
 
 final class QuickCraftCrossBoxSort {
     private QuickCraftCrossBoxSort() {
     }
 
     static Result apply(List<ItemStack> inventory, Request request) {
-        if (request.targets().isEmpty()) {
+        return apply(inventory, request.targets(), FGASettings::effectiveInventoryStackLimit);
+    }
+
+    static Result apply(List<ItemStack> inventory, List<Target> targets, ToIntFunction<ItemStack> stackLimit) {
+        int size = inventory.size();
+        if (targets.isEmpty()) {
             int repaired = normalizeEmptyBoxes(inventory);
             if (repaired > 0) {
-                mergeEmptyBoxes(inventory);
+                mergeEmptyBoxes(inventory, stackLimit);
             }
             return new Result(Result.OK, 0, 0, repaired);
         }
 
-        ItemStack[] sources = new ItemStack[INVENTORY_SIZE * BOX_SIZE];
+        ItemStack[] sources = new ItemStack[size * BOX_SIZE];
         int[] remaining = new int[sources.length];
-        boolean[] sortable = new boolean[INVENTORY_SIZE];
+        boolean[] sortable = new boolean[size];
         readSources(inventory, sources, remaining, sortable);
 
-        boolean[] targeted = new boolean[INVENTORY_SIZE];
-        int[] splits = new int[INVENTORY_SIZE];
-        List<ItemContainerContents> layouts = new ArrayList<>(request.targets().size());
+        boolean[] targeted = new boolean[size];
+        int[] splits = new int[size];
+        List<ItemContainerContents> layouts = new ArrayList<>(targets.size());
         int emptied = 0;
         int filled = 0;
         int moves = 0;
-        for (Target target : request.targets()) {
+        for (Target target : targets) {
             int slot = target.slot();
             int splitFrom = target.splitFrom();
-            if (slot < 0 || slot >= INVENTORY_SIZE || targeted[slot] || splitFrom < -1 || splitFrom >= INVENTORY_SIZE) {
+            if (slot < 0 || slot >= size || targeted[slot] || splitFrom < -1 || splitFrom >= size) {
                 return Result.status(Result.INVALID);
             }
             targeted[slot] = true;
@@ -107,7 +112,7 @@ final class QuickCraftCrossBoxSort {
         }
 
         // v1 只携带槽号和数量。每个扫描到的盒子及每份物品都必须在服务端对账。
-        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
             if (sortable[slot] && !targeted[slot]) {
                 return Result.status(Result.MISMATCH);
             }
@@ -122,7 +127,7 @@ final class QuickCraftCrossBoxSort {
         }
 
         for (int index = 0; index < layouts.size(); index++) {
-            Target target = request.targets().get(index);
+            Target target = targets.get(index);
             ItemStack box = inventory.get(target.slot());
             if (target.splitFrom() >= 0) {
                 ItemStack spare = inventory.get(target.splitFrom());
@@ -133,12 +138,12 @@ final class QuickCraftCrossBoxSort {
             box.set(DataComponents.CONTAINER, layouts.get(index));
         }
         normalizeEmptyBoxes(inventory);
-        mergeEmptyBoxes(inventory);
+        mergeEmptyBoxes(inventory, stackLimit);
         return new Result(Result.OK, emptied, filled, moves);
     }
 
     private static void readSources(List<ItemStack> inventory, ItemStack[] sources, int[] remaining, boolean[] sortable) {
-        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack box = inventory.get(slot);
             if (box.getCount() != 1 || !isOrdinaryBox(box)) {
                 continue;
@@ -212,14 +217,14 @@ final class QuickCraftCrossBoxSort {
         return repaired;
     }
 
-    private static void mergeEmptyBoxes(List<ItemStack> inventory) {
-        for (int slot = 0; slot < INVENTORY_SIZE; slot++) {
+    private static void mergeEmptyBoxes(List<ItemStack> inventory, ToIntFunction<ItemStack> stackLimit) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack box = inventory.get(slot);
             if (!isEmptyBox(box)) {
                 continue;
             }
-            int limit = FGASettings.effectiveInventoryStackLimit(box);
-            for (int source = slot + 1; source < INVENTORY_SIZE && box.getCount() < limit; source++) {
+            int limit = stackLimit.applyAsInt(box);
+            for (int source = slot + 1; source < inventory.size() && box.getCount() < limit; source++) {
                 ItemStack spare = inventory.get(source);
                 if (isEmptyBox(spare) && ItemStack.isSameItemSameComponents(box, spare)) {
                     int count = Math.min(limit - box.getCount(), spare.getCount());

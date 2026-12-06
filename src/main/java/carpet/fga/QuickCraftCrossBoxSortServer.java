@@ -7,8 +7,19 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.entity.player.Inventory;
+//#if MC >= 1.21.11
+//$$ import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
+//#else
+import net.minecraft.world.entity.vehicle.MinecartChest;
+//#endif
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.PlayerEnderChestContainer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +30,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import carpet.fga.QuickCraftCrossBoxSortPayloads.ContainerRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
 
@@ -27,6 +39,7 @@ final class QuickCraftCrossBoxSortServer {
     private static final long COOLDOWN = TimeUnit.MILLISECONDS.toNanos(500);
     private static final Map<UUID, Long> LAST_REQUEST = new HashMap<>();
     private static boolean receiverRegistered;
+    private static boolean containerReceiverRegistered;
 
     private QuickCraftCrossBoxSortServer() {
     }
@@ -39,9 +52,11 @@ final class QuickCraftCrossBoxSortServer {
         }
         //#if MC >= 26.1.2
         //$$ PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
+        //$$ PayloadTypeRegistry.serverboundPlay().register(ContainerRequest.TYPE, ContainerRequest.CODEC);
         //$$ PayloadTypeRegistry.clientboundPlay().register(Result.TYPE, Result.CODEC);
         //#else
         PayloadTypeRegistry.playC2S().register(Request.TYPE, Request.CODEC);
+        PayloadTypeRegistry.playC2S().register(ContainerRequest.TYPE, ContainerRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(Result.TYPE, Result.CODEC);
         //#endif
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LAST_REQUEST.remove(handler.player.getUUID()));
@@ -53,12 +68,27 @@ final class QuickCraftCrossBoxSortServer {
     }
 
     private static void updateReceiver() {
-        // QuickCraft v1 用 canSend 判断是否回退到旧路径，因此规则关闭时撤下接收通道。
-        if (FGASettings.quickCraftCrossBoxSort && !receiverRegistered) {
-            receiverRegistered = ServerPlayNetworking.registerGlobalReceiver(Request.TYPE, QuickCraftCrossBoxSortServer::receive);
-        } else if (!FGASettings.quickCraftCrossBoxSort && receiverRegistered) {
-            ServerPlayNetworking.unregisterGlobalReceiver(Request.TYPE.id());
-            receiverRegistered = false;
+        // 规则关闭时撤下通道，客户端通过 Fabric 自动选择旧流程。
+        if (FGASettings.quickCraftCrossBoxSort) {
+            if (!receiverRegistered) {
+                receiverRegistered = ServerPlayNetworking.registerGlobalReceiver(
+                        Request.TYPE, QuickCraftCrossBoxSortServer::receive
+                );
+            }
+            if (!containerReceiverRegistered) {
+                containerReceiverRegistered = ServerPlayNetworking.registerGlobalReceiver(
+                        ContainerRequest.TYPE, QuickCraftCrossBoxSortServer::receiveContainer
+                );
+            }
+        } else {
+            if (receiverRegistered) {
+                ServerPlayNetworking.unregisterGlobalReceiver(Request.TYPE.id());
+                receiverRegistered = false;
+            }
+            if (containerReceiverRegistered) {
+                ServerPlayNetworking.unregisterGlobalReceiver(ContainerRequest.TYPE.id());
+                containerReceiverRegistered = false;
+            }
             LAST_REQUEST.clear();
         }
     }
@@ -72,19 +102,112 @@ final class QuickCraftCrossBoxSortServer {
         ServerPlayNetworking.send(player, result);
     }
 
-    private static Result process(ServerPlayer player, Request request) {
-        if (!FGASettings.quickCraftCrossBoxSort || player.hasDisconnected() || player.isDeadOrDying()
-                || player.isSpectator() || player.containerMenu != player.inventoryMenu
-                || !player.inventoryMenu.getCarried().isEmpty()) {
-            return Result.status(Result.MISMATCH);
-        }
+    private static boolean canSort(ServerPlayer player) {
+        return FGASettings.quickCraftCrossBoxSort && !player.hasDisconnected() && !player.isDeadOrDying()
+                && !player.isSpectator() && player.containerMenu.getCarried().isEmpty();
+    }
+
+    private static boolean takeRequest(ServerPlayer player) {
         UUID playerId = player.getUUID();
         long now = System.nanoTime();
         Long previous = LAST_REQUEST.get(playerId);
         if (previous != null && now - previous < COOLDOWN) {
-            return Result.status(Result.BUSY);
+            return false;
         }
         LAST_REQUEST.put(playerId, now);
+        return true;
+    }
+
+    private static void receiveContainer(ContainerRequest request, ServerPlayNetworking.Context context) {
+        ServerPlayer player = context.player();
+        if (ServerPlayNetworking.canSend(player, Result.TYPE)) {
+            ServerPlayNetworking.send(player, processContainer(player, request));
+        }
+    }
+
+    private static Result processContainer(ServerPlayer player, ContainerRequest request) {
+        var current = player.containerMenu;
+        if (!canSort(player) || current.containerId != request.menuId()
+                || current.getClass() != ChestMenu.class || !current.stillValid(player)) {
+            return Result.status(Result.MISMATCH);
+        }
+        ChestMenu menu = (ChestMenu) current;
+        var container = menu.getContainer();
+        // 通用九列菜单也可能是插件界面，只接受对应原版实体库存。
+        if (!(container instanceof ChestBlockEntity || container instanceof BarrelBlockEntity
+                || container instanceof CompoundContainer || container instanceof PlayerEnderChestContainer
+                || container instanceof MinecartChest)) {
+            return Result.status(Result.MISMATCH);
+        }
+        int size = menu.getRowCount() * 9;
+        long selected = request.slots();
+        if (size > QuickCraftCrossBoxSortPayloads.MAX_CONTAINER_SIZE || selected == 0 || selected >>> size != 0
+                || request.targets().isEmpty()) {
+            return Result.status(Result.INVALID);
+        }
+        if (!takeRequest(player)) {
+            return Result.status(Result.BUSY);
+        }
+        // 漏斗或其他玩家可能已改过箱子，先同步尚未发送的改动，再核对客户端的菜单修订号。
+        menu.broadcastChanges();
+        if (player.containerMenu != menu || menu.getStateId() != request.stateId()) {
+            return Result.status(Result.MISMATCH);
+        }
+
+        List<Slot> slots = new ArrayList<>(Long.bitCount(selected));
+        List<ItemStack> snapshot = new ArrayList<>(Long.bitCount(selected));
+        for (int index = 0; index < size; index++) {
+            if ((selected & (1L << index)) == 0) {
+                continue;
+            }
+            Slot slot = menu.getSlot(index);
+            if (slot.container != container || slot.getContainerSlot() != index
+                    || !slot.isActive() || !slot.mayPickup(player)) {
+                return Result.status(Result.MISMATCH);
+            }
+            slots.add(slot);
+            snapshot.add(slot.getItem().copy());
+        }
+        Result result;
+        try {
+            result = QuickCraftCrossBoxSort.apply(snapshot, request.targets(), FGASettings::effectiveContainerStackLimit);
+        } catch (RuntimeException exception) {
+            LOGGER.warn("Could not validate QuickCraft container cross-box sort", exception);
+            return Result.status(Result.INVALID);
+        }
+        if (result.status() != Result.OK) {
+            return result;
+        }
+        List<Integer> changed = new ArrayList<>();
+        for (int index = 0; index < slots.size(); index++) {
+            Slot slot = slots.get(index);
+            ItemStack stack = snapshot.get(index);
+            if (ItemStack.matches(slot.getItem(), stack)) {
+                continue;
+            }
+            if (!stack.isEmpty() && (!slot.mayPlace(stack) || stack.getCount() > slot.getMaxStackSize(stack))) {
+                return Result.status(Result.MISMATCH);
+            }
+            changed.add(index);
+        }
+        for (int index : changed) {
+            Slot slot = slots.get(index);
+            ItemStack stack = snapshot.get(index);
+            slot.set(stack.isEmpty() ? ItemStack.EMPTY : stack);
+        }
+        if (!changed.isEmpty()) {
+            menu.broadcastChanges();
+        }
+        return result;
+    }
+
+    private static Result process(ServerPlayer player, Request request) {
+        if (!canSort(player) || player.containerMenu != player.inventoryMenu) {
+            return Result.status(Result.MISMATCH);
+        }
+        if (!takeRequest(player)) {
+            return Result.status(Result.BUSY);
+        }
 
         Inventory inventory = player.getInventory();
         List<ItemStack> snapshot = new ArrayList<>(QuickCraftCrossBoxSortPayloads.INVENTORY_SIZE);
