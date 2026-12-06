@@ -68,6 +68,7 @@
         "MobBackpackMixin",
         //#if MC == 26.3
         //$$ "MobBackpackDataFixMixin",
+        //$$ "CarpetLegacyRuleDefaultsMixin",
         //#endif
         "PiglinAiMixin",
         //#if MC >= 1.19.3
