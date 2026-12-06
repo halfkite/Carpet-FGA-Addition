@@ -653,7 +653,11 @@ public final class TerrainRegenerationManager {
     }
 
     private static void finishLive(MinecraftServer server, LiveState state, Status status, String error) {
+        //#if MC == 26.3
+        //$$ ServerLevel level = server == null ? null : level(server, state.task.dimension);
+        //#else
         ServerLevel level = level(server, state.task.dimension);
+        //#endif
         if (level != null) {
             for (long key : state.ticketed) {
                 ChunkPos pos = unpackChunk(key);
@@ -671,7 +675,11 @@ public final class TerrainRegenerationManager {
             state.owner.sendSystemMessage(FGAText.text("carpet.fga.terrain_regeneration.skipped_loaded",
                     state.loadedNow));
         }
+        //#if MC == 26.3
+        //$$ if (status != Status.CANCELLED && state.owner != null && !state.owner.isRemoved()) {
+        //#else
         if (state.owner != null && !state.owner.isRemoved()) {
+        //#endif
             state.owner.sendSystemMessage(FGAText.text(
                     status == Status.COMPLETE
                             ? "carpet.fga.terrain_regeneration.complete"
@@ -749,18 +757,44 @@ public final class TerrainRegenerationManager {
         return confirmed;
     }
 
+    //#if MC == 26.3
+    //$$ enum Cancellation { RUNNING, PENDING, NOT_FOUND }
+    //$$
+    //$$ public static boolean cancel(UUID id) throws IOException {
+    //$$     return cancel(id, null) != Cancellation.NOT_FOUND;
+    //$$ }
+    //$$
+    //$$ // 2026-12-06T16:33+08:00 重构：取消运行中的任务统一释放区块票和进度条，并按实际命令接收者通知在线创建者
+    //$$ static synchronized Cancellation cancel(UUID id, net.minecraft.commands.CommandSourceStack source) throws IOException {
+    //$$     LiveState live = LIVE.remove(id);
+    //$$     if (live != null) {
+    //$$         MinecraftServer server = serverOrNull();
+    //$$         finishLive(server, live, Status.CANCELLED, null);
+    //$$         ServerPlayer owner = onlineCreator(server, live.task.creator);
+    //$$         // Vanilla withSource returns the original stack when this player already receives its command output.
+    //$$         if (owner != null && (source == null || source.withSource(owner.commandSource()) != source)) {
+    //$$             owner.sendSystemMessage(FGAText.text("carpet.fga.terrain_regeneration.message.cancelled"));
+    //$$         }
+    //$$         return Cancellation.RUNNING;
+    //$$     }
+    //#else
     public static synchronized boolean cancel(UUID id) throws IOException {
         LiveState live = LIVE.remove(id);
         if (live != null) {
             MinecraftServer server = CarpetServer.minecraft_server;
             if (server != null) finishLive(server, live, Status.CANCELLED, null);
         }
+    //#endif
         ensureWritable();
         boolean removed = DRAFTS.remove(id) != null;
         removed |= TASKS.removeIf(task -> task.id.equals(id)
                 && (task.status == Status.CONFIRMED || task.status == Status.DRAFT));
         if (removed) save();
+        //#if MC == 26.3
+        //$$ return removed ? Cancellation.PENDING : Cancellation.NOT_FOUND;
+        //#else
         return removed;
+        //#endif
     }
 
     /** Puts a failed task back to confirmed so it can run again from its existing backup. */

@@ -193,8 +193,20 @@ public final class TerrainRegenerationCommand {
     private static int cancel(CommandContext<CommandSourceStack> context) {
         try {
             UUID id=taskId(context);
+            //#if MC == 26.3
+            //$$ // 2026-12-06T16:33+08:00 重构：活跃任务的取消回执仅发给命令来源，避免创建者同时收到管理员广播
+            //$$ var source = context.getSource();
+            //$$ var cancelled = TerrainRegenerationManager.cancel(id, source);
+            //$$ if (cancelled == TerrainRegenerationManager.Cancellation.NOT_FOUND) {
+            //$$     source.sendFailure(FGAText.text("carpet.fga.terrain_regeneration.message.not_running"));
+            //$$     return 0;
+            //$$ }
+            //$$ source.sendSuccess(() -> FGAText.text("carpet.fga.terrain_regeneration.message.cancelled")
+            //$$         .withStyle(ChatFormatting.GREEN), cancelled == TerrainRegenerationManager.Cancellation.PENDING);
+            //#else
             if(!TerrainRegenerationManager.cancel(id)){context.getSource().sendFailure(FGAText.text("carpet.fga.terrain_regeneration.message.not_running"));return 0;}
             context.getSource().sendSuccess(() -> FGAText.text("carpet.fga.terrain_regeneration.message.cancelled").withStyle(ChatFormatting.GREEN),true);
+            //#endif
             return 1;
         } catch(Exception e){return fail(context,e);}
     }
