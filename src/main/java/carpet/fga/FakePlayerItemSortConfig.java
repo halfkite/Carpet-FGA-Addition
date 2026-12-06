@@ -49,15 +49,13 @@ public final class FakePlayerItemSortConfig {
         if (Files.exists(path)) {
             try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
                 JsonObject object = JsonParser.parseReader(reader).getAsJsonObject();
-                state = read(object);
                 //#if MC == 26.3
-                dashboardLogin = bool(object, "dashboardLogin", false);
-                dashboardPasswordHash = string(object, "dashboardPasswordHash", "");
-                if (dashboardLogin && !FakePlayerItemSortWebPassword.validHash(dashboardPasswordHash))
-                    throw new IllegalArgumentException("invalid dashboard login password hash");
-                //#endif
+                //$$ LoadedConfig.parse(object).apply();
+                //#else
+                state = read(object);
                 configured = readConfigured(object);
                 permissions = readPermissions(object);
+                //#endif
                 invalid = false;
                 return;
             } catch (Exception exception) {
@@ -146,7 +144,11 @@ public final class FakePlayerItemSortConfig {
 
     private static boolean validFile(Path candidate) {
         try (Reader reader = Files.newBufferedReader(candidate, StandardCharsets.UTF_8)) {
+            //#if MC == 26.3
+            //$$ LoadedConfig.parse(JsonParser.parseReader(reader).getAsJsonObject());
+            //#else
             read(JsonParser.parseReader(reader).getAsJsonObject());
+            //#endif
             return true;
         } catch (Exception exception) {
             return false;
@@ -157,15 +159,41 @@ public final class FakePlayerItemSortConfig {
         if (path == null) throw new IOException("world is not loaded");
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             JsonObject object = JsonParser.parseReader(reader).getAsJsonObject();
+            //#if MC == 26.3
+            //$$ LoadedConfig.parse(object).apply();
+            //#else
             state = read(object);
             configured = readConfigured(object);
             permissions = readPermissions(object);
+            //#endif
             invalid = false;
         } catch (Exception exception) {
             invalid = true;
             throw new IOException("invalid configuration: " + exception.getMessage(), exception);
         }
     }
+
+    //#if MC == 26.3
+    //$$ // 2026-12-06T16:19+08:00 重构：迁移、启动与重载先验证整个配置，验证通过后才替换正在使用的设置
+    //$$ private record LoadedConfig(State settings, Set<String> setup, Map<String, Map<String, Boolean>> access,
+    //$$                             boolean login, String passwordHash) {
+    //$$     static LoadedConfig parse(JsonObject object) {
+    //$$         boolean login = bool(object, "dashboardLogin", false);
+    //$$         String hash = string(object, "dashboardPasswordHash", "");
+    //$$         if (login && !FakePlayerItemSortWebPassword.validHash(hash))
+    //$$             throw new IllegalArgumentException("invalid dashboard login password hash");
+    //$$         return new LoadedConfig(read(object), readConfigured(object), readPermissions(object), login, hash);
+    //$$     }
+    //$$
+    //$$     void apply() {
+    //$$         dashboardPasswordHash = passwordHash;
+    //$$         dashboardLogin = login;
+    //$$         configured = setup;
+    //$$         permissions = access;
+    //$$         state = settings;
+    //$$     }
+    //$$ }
+    //#endif
 
     public static State snapshot() { return state; }
     public static boolean isInvalid() { return invalid; }
@@ -383,7 +411,9 @@ public final class FakePlayerItemSortConfig {
     }
 
     private static void set(State next, String configuredField) throws IOException {
+        //#if MC != 26.3
         if (invalid) throw new IOException("repair or move invalid configuration: " + path);
+        //#endif
         Set<String> nextConfigured = configured;
         if (configuredField != null && SETUP_FIELDS.contains(configuredField) && !configured.contains(configuredField)) {
             nextConfigured = new LinkedHashSet<>(configured);
@@ -397,6 +427,10 @@ public final class FakePlayerItemSortConfig {
 
     private static void save(State value, Set<String> configuredValues,
                              Map<String, Map<String, Boolean>> permissionValues) throws IOException {
+        //#if MC == 26.3
+        //$$ // 2026-12-06T16:19+08:00 重构：在所有配置写入的共同入口保护损坏文件，权限设置也经过这里
+        //$$ if (invalid) throw new IOException("repair or move invalid configuration: " + path);
+        //#endif
         if (path == null) throw new IOException("world is not loaded");
         Files.createDirectories(path.getParent());
         Path temp = path.resolveSibling(path.getFileName() + ".tmp");

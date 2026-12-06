@@ -2,7 +2,9 @@ package carpet.fga;
 
 import com.google.gson.JsonParser;
 import carpet.fga.mixin.ChunkGeneratorVoidDecorationMixin;
+//#if MC < 26.3
 import carpet.fga.mixin.FlatLevelSourceVoidMixin;
+//#endif
 import carpet.fga.mixin.NoiseBasedChunkGeneratorVoidMixin;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.world.level.ChunkPos;
@@ -36,7 +38,11 @@ final class TerrainGenerationMixinTargetTest {
 
     @Test void terrainAndDecorationInjectionsMatchActualGeneratorSignatures() throws Exception {
         verifyInjections(NoiseBasedChunkGeneratorVoidMixin.class, NoiseBasedChunkGenerator.class);
+        //#if MC == 26.3
+        //$$ verifyInjections(NoiseBasedChunkGeneratorVoidMixin.class, FlatLevelSource.class);
+        //#else
         verifyInjections(FlatLevelSourceVoidMixin.class, FlatLevelSource.class);
+        //#endif
         verifyInjections(ChunkGeneratorVoidDecorationMixin.class, ChunkGenerator.class);
     }
 
@@ -48,9 +54,16 @@ final class TerrainGenerationMixinTargetTest {
             assertEquals(1, config.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
             Set<String> mixins = java.util.stream.StreamSupport.stream(config.getAsJsonArray("mixins").spliterator(), false)
                     .map(element -> element.getAsString()).collect(Collectors.toSet());
-            assertTrue(mixins.containsAll(Set.of("ChunkMapRegenerationMixin", "ChunkMapRegenerationAccessor",
+            //#if MC == 26.3
+            //$$ assertFalse(mixins.contains("ChunkMapRegenerationAccessor"));
+            //$$ assertFalse(mixins.contains("FlatLevelSourceVoidMixin"));
+            //#else
+            assertTrue(mixins.contains("ChunkMapRegenerationAccessor"));
+            assertTrue(mixins.contains("FlatLevelSourceVoidMixin"));
+            //#endif
+            assertTrue(mixins.containsAll(Set.of("ChunkMapRegenerationMixin",
                     "ChunkAccessLevelAccessor", "NoiseBasedChunkGeneratorVoidMixin",
-                    "FlatLevelSourceVoidMixin", "ChunkGeneratorVoidDecorationMixin")), mixins.toString());
+                    "ChunkGeneratorVoidDecorationMixin")), mixins.toString());
         }
     }
 

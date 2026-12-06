@@ -1,6 +1,8 @@
 param(
     [string] $CompatibilityModsDirectory = 'D:\我的世界\服务器\服务端\26.3空岛\mods',
-    [string[]] $AdditionalCompatibilityModPatterns = @()
+    [string[]] $AdditionalCompatibilityModPatterns = @(),
+    [ValidateSet('Both', 'AMS', 'TIS')]
+    [string] $PreventionRules = 'Both'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -159,6 +161,7 @@ try {
     Set-Content -LiteralPath (Join-Path $runDir 'eula.txt') -Encoding ascii -Value 'eula=true'
     Set-Content -LiteralPath (Join-Path $runDir 'server.properties') -Encoding ascii -Value @(
         'online-mode=false'
+        'server-ip=127.0.0.1'
         'server-port=0'
         'max-players=8'
         'spawn-protection=0'
@@ -200,10 +203,13 @@ try {
         throw "Isolated 26.3 server did not reach Done; see $gradleLog and $serverLog"
     }
 
-    Send-SpectatorSmokeCommand -ServerProcess $server -Command 'carpet opPlayerNoCheat true' `
-        -ExpectedPattern 'opPlayerNoCheat: true' -ServerLogPath $serverLog -GradleLogPath $gradleLog
-    Send-SpectatorSmokeCommand -ServerProcess $server -Command 'carpet preventAdministratorCheat true' `
-        -ExpectedPattern 'preventAdministratorCheat: true' -ServerLogPath $serverLog -GradleLogPath $gradleLog
+    # 2026-12-05T18:51+08:00 重构：分开验证 AMS 和 TIS，避免其中一条已开启的规则掩盖另一条的读取失败
+    $tisEnabled = ($PreventionRules -ne 'AMS').ToString().ToLowerInvariant()
+    $amsEnabled = ($PreventionRules -ne 'TIS').ToString().ToLowerInvariant()
+    Send-SpectatorSmokeCommand -ServerProcess $server -Command "carpet opPlayerNoCheat $tisEnabled" `
+        -ExpectedPattern "opPlayerNoCheat: $tisEnabled" -ServerLogPath $serverLog -GradleLogPath $gradleLog
+    Send-SpectatorSmokeCommand -ServerProcess $server -Command "carpet preventAdministratorCheat $amsEnabled" `
+        -ExpectedPattern "preventAdministratorCheat: $amsEnabled" -ServerLogPath $serverLog -GradleLogPath $gradleLog
     Send-SpectatorSmokeCommand -ServerProcess $server -Command 'player FgaSpecProbe spawn at 0.5 80 0.5' `
         -ExpectedPattern 'FgaSpecProbe\[local\] logged in with entity id' `
         -ServerLogPath $serverLog -GradleLogPath $gradleLog
@@ -271,6 +277,7 @@ try {
     }
     @(
         "version=26.3"
+        "preventionRules=$PreventionRules"
         "serverReady=$serverReady"
         "probePassed=$probePassed"
         "fullProbePassed=$fullProbePassed"

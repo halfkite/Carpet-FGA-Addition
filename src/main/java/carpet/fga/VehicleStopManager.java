@@ -6,7 +6,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
+//#if MC == 26.3
+//$$ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
+//#else
 import net.minecraft.world.entity.vehicle.Boat;
+//#endif
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,17 +30,26 @@ public final class VehicleStopManager {
                 return;
             }
             stopMinecart(minecart);
-        } else if (vehicle instanceof Boat boat) {
+        } else if (isBoat(vehicle)) {
             if (!enabled(driver, Kind.BOAT)) {
                 lastAction = "boat:disabled";
                 return;
             }
-            if (hasOtherPlayer(boat)) {
+            if (hasOtherPlayer(vehicle)) {
                 lastAction = "boat:occupied:motionPreserved=true";
                 return;
             }
-            recordStop("boat", List.of(boat));
+            recordStop("boat", List.of(vehicle));
         }
+    }
+
+    // 2026-12-05T20:37+08:00 重构：26.3 的普通船和运输船共有 AbstractBoat，识别驾驶者与执行急停共用此判断
+    public static boolean isBoat(Entity vehicle) {
+        //#if MC == 26.3
+        //$$ return vehicle instanceof AbstractBoat;
+        //#else
+        return vehicle instanceof Boat;
+        //#endif
     }
 
     public static String lastAction() {

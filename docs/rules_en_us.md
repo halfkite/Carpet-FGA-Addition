@@ -214,6 +214,8 @@ Allows destroyed End gateways to regenerate after the Ender Dragon is killed. On
 
 ### Fake Player Profile Preload(fakePlayerProfilePreload)
 
+On 26.3 the rule applies to `/player <name> spawn` commands, while mods that spawn players directly retain their own profile and callback handling
+
 Asynchronously queries a player profile before summoning a fake player so authentication requests do not block the server thread<br>`false`: keeps Carpet’s synchronous profile lookup<br>`always`: asynchronously preloads the profile before every summon<br>`adaptive`: the first summon keeps the original behavior; a second summon within 30 seconds opens a two-minute preload window, and each summon in the window resets its remaining time
 
 Pending preload requests for the same name are merged without regard to case and only the first request spawns a player; before replay, the resolved UUID is checked for an online player and the requested and canonical names are checked without regard to case against pending logins to prevent duplicate creation across dimensions<br>See the [version compatibility record](version_compatibility.md) for each build version's implementation and actual verification status
@@ -448,7 +450,7 @@ Maps the client-visible IDs of the Overworld, Nether, and End to separate minima
 - Default: `[overworld,the_nether,the_end]`
 - Options: `Three client dimension IDs`
 - Categories: `FGA`, `Feature`
-- Effective versions: `1.21+`
+- Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `26.3`
 
 ### Remove Command Confirmation Warning(removeDialogWarning)
 
@@ -643,7 +645,7 @@ Fixed-cost modes use bounded integer arithmetic on all current build versions; 2
 
 ### Villagers Do Not Craft Bread(villagerDoNotCraftBread)
 
-Makes farmer villagers handle wheat like 26.3+: they no longer craft wheat into bread
+Prevents farmer villagers from crafting wheat into bread
 
 - Type: `Boolean`
 - Default: `false`
@@ -840,7 +842,7 @@ The client must have FGA installed to start survival breaking
 - Default: `false`
 - Options: `false`, `true`, `onlyholding`
 - Categories: `FGA`, `Feature`
-- Effective versions: `1.21+`
+- Effective versions: `1.21.1`, `26.3`
 
 ### Player Load Distance(playerLoadDistance) · [Related command](commands_en.md#cmd-player-load-distance)
 
@@ -955,6 +957,8 @@ Snapshots 54-slot barrel capacity on server startup; enabling and disabling requ
 - Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3`
 - Installation: server-side FGA only; see the validation guide for in-game checks
 
+Keep TIS largeBarrel fixed after the startup check and restart to change barrel settings; restarting does not empty overflow, which must be removed before uninstalling the mods
+
 ### playerVehicleCapacity
 
 Sets total passenger capacity on boats including chest boats and rideable minecarts; only players gain extra seats; presets 4 and 8 or a custom positive integer; false keeps vanilla; the first passenger remains the driver; above 24 recommends vehicleNoCramming
@@ -964,6 +968,8 @@ Sets total passenger capacity on boats including chest boats and rideable mineca
 - Categories: `FGA`, `FEATURE`
 - Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3`
 - Installation: server-side FGA only; see the validation guide for in-game checks
+
+Extra player passengers use vanilla attachment positions and may share a seat; non-player capacity is not expanded
 
 ### vehicleNoCramming
 
@@ -1014,6 +1020,3 @@ Applies only during new or explicitly regenerated normal noise terrain; true kee
 - Categories: `FGA`, `FEATURE`
 - Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3`
 - Installation: server-side FGA only; see the validation guide for in-game checks
-
-Keep TIS largeBarrel fixed after the startup check and restart to change barrel settings; restarting does not empty overflow, which must be removed before uninstalling the mods
-Extra player passengers use vanilla attachment positions and may share a seat; non-player capacity is not expanded

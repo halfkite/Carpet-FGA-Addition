@@ -774,6 +774,8 @@ public class FGASettings {
     //#endif
     public static boolean villagerDoNotCraftBread = false;
 
+    // 2026-12-06T16:43+08:00 重构：26.3 的交易升级 Mixin 未接入，仅保留兼容字段
+    //#if MC != 26.3
     //#if MC >= 1.19
     @carpet.api.settings.Rule(categories = {FGA, FEATURE},
         options = {"false", "true"}
@@ -784,6 +786,7 @@ public class FGASettings {
         //$$ category = {FGA, FEATURE},
         //$$ options = {"false", "true"}
     //$$ )
+    //#endif
     //#endif
     public static boolean villagerUpgradeWhileTrading = false;
     //#endif
@@ -840,6 +843,8 @@ public class FGASettings {
     //#endif
 
     //#if MC >= 1.20.1 && MC <= 26.3
+    // 2026-12-06T16:43+08:00 重构：26.3 未接入玩家加载距离命令和管理器，仅保留兼容字段
+    //#if MC != 26.3
     //#if MC >= 1.19
     @carpet.api.settings.Rule(categories = {FGA, FEATURE},
         options = {"false", "true", "ops", "0", "1", "2", "3", "4"},
@@ -856,6 +861,7 @@ public class FGASettings {
         //$$ validate = FGASettings.PlayerLoadDistanceValidator.class,
         //$$ condition = FGASettings.Minecraft1_20_1OrNewerCondition.class
     //$$ )
+    //#endif
     //#endif
     public static String playerLoadDistance = "false";
 

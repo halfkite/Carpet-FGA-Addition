@@ -56,7 +56,9 @@
         "PossessionLogoutMixin",
         //#endif
         "PossessionPlayerNameMixin",
+        //#if MC < 26.3
         "PossessionPlayerInfoMixin",
+        //#endif
         //#endif
         //#if MC >= 1.20
         "PlayerCommandMixin",
@@ -64,6 +66,10 @@
         "LivingEntityMixin",
         "MobMixin",
         "MobBackpackMixin",
+        //#if MC == 26.3
+        //$$ "MobBackpackDataFixMixin",
+        //$$ "CarpetLegacyRuleDefaultsMixin",
+        //#endif
         "PiglinAiMixin",
         //#if MC >= 1.19.3
         "ClientboundPlayerInfoUpdatePacketMixin",
@@ -89,7 +95,9 @@
         //#endif
         //#endif
         //#if MC >= 1.20.2
+        //#if MC < 26.3
         "ServerCommonPacketListenerAccessor",
+        //#endif
         "ServerCommonPacketListenerImplMixin",
         //#if MC == 26.3
         //$$ "SorterFakeJoinNoticeMixin",
@@ -103,16 +111,14 @@
         "StringReaderUnicodeSupportMixin",
         "EntityTypeDimensionsMixin",
         "VillagerBreedingMixin"
-        //#if MC >= 1.16.5 && MC <= 26.2
-        ,"VehicleStopDismountMixin",
-        "NoiseBasedChunkGeneratorVoidMixin",
+        //#if MC >= 1.16.5 && MC <= 26.3
+        ,"VehicleStopDismountMixin"
+        //#endif
+        //#if MC >= 1.16.5
+        ,"NoiseBasedChunkGeneratorVoidMixin",
         "ChunkGeneratorVoidDecorationMixin"
         //#endif
-        //#if MC >= 26.3
-        //$$ ,"NoiseBasedChunkGeneratorVoidMixin",
-        //$$ "ChunkGeneratorVoidDecorationMixin"
-        //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC < 26.3
         ,"FlatLevelSourceVoidMixin"
         //#endif
         //#if MC >= 1.20.1
@@ -130,11 +136,15 @@
         //$$ "ModernVillagerTradeMixin",
         //$$ "ModernVillagerProfessionMixin"
         //#endif
-        //#if MC >= 1.20.1 && MC <= 26.2
+        // 2026-12-05T20:40+08:00 重构：26.3 的普通幼体和蝌蚪仍分别更新年龄，两条路径均需注册
+        //#if MC >= 1.20.1 && MC <= 26.3
         ,"AgeableMobNoGrowthMixin",
         "TadpoleNoGrowthMixin",
-        "WorkAtComposterNoBreadMixin",
-        "VillagerUpgradeWhileTradingMixin"
+        // 2026-12-05T20:43+08:00 重构：26.3 的农民仍会在堆肥工作时调用 makeBread
+        "WorkAtComposterNoBreadMixin"
+        //#endif
+        //#if MC >= 1.20.1 && MC <= 26.2
+        ,"VillagerUpgradeWhileTradingMixin"
         //#endif
         //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
         ,"AbstractContainerMenuFullShulkerMixin",
@@ -147,8 +157,10 @@
         ,"ChunkMapLoadedChunksAccessor"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
-        ,"ChunkMapRegenerationAccessor",
-        "ChunkAccessLevelAccessor",
+        //#if MC < 26.3
+        ,"ChunkMapRegenerationAccessor"
+        //#endif
+        ,"ChunkAccessLevelAccessor",
         "ChunkMapRegenerationMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
@@ -164,14 +176,16 @@
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"EnchantmentMaxLevelMixin",
-        "AnvilMenuEnchantmentAdditionMixin",
-        "ItemCombinerMenuAccessor"
+        "AnvilMenuEnchantmentAdditionMixin"
+        //#if MC < 26.3
+        ,"ItemCombinerMenuAccessor"
         //#endif
-        //#if MC >= 1.20.1 && MC <= 26.3
-        ,"ResilientPlantBlockStateMixin",
+        //#endif
+        //#if MC >= 1.20.1 && MC < 26.3
+        ,"ResilientPlantBlockStateMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
-        "ComparatorBlockThroughBlocksMixin",
+        ,"ComparatorBlockThroughBlocksMixin",
         "LevelComparatorThroughBlocksMixin",
         "ShulkerBedrockRespawnMixin",
         "ShulkerAttackArmorStandMixin",
@@ -191,8 +205,11 @@
         //#endif
         //#if MC == 1.21.1
         ,"StonecutterMenuAccessor",
-        "CarpetRuleDescriptionMixin",
-        "LightBlockBreakMixin"
+        "CarpetRuleDescriptionMixin"
+        //#endif
+        // 2026-12-05T20:45+08:00 重构：26.3 客户端与服务端使用相同的光源方块破坏进度钩子
+        //#if MC == 1.21.1 || MC == 26.3
+        ,"LightBlockBreakMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"EnchantmentFireAspectToolMixin",
@@ -226,7 +243,7 @@
         "ServerGamePacketListenerPlayerLoadDistanceMixin",
         "EntityPlayerMPFakeMixin"
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC < 26.3
         ,"EntityDropRemovalLootMixin",
         "EntityDropRemovalEquipmentMixin"
         //#endif
@@ -321,7 +338,9 @@
         //#endif
         //#if MC <= 26.3
         ,"ItemEntityMixin",
+        //#if MC < 26.3
         "ItemEntityAccessor",
+        //#endif
         "HopperBlockEntityMixin",
         "ServerLevelMixin"
         //#endif
@@ -339,14 +358,19 @@
         //$$ "DialogWarningServerCommonPacketListenerMixin",
         //$$ "DialogWarningServerConfigurationPacketListenerMixin"
         //#endif
-        //#if MC == 1.20.1 || MC >= 1.21.1 && MC <= 1.21.5
+        // 2026-12-05T20:55+08:00 重构：26.3 从同一个双参数 send 入口发出登录和重生包
+        //#if MC == 1.20.1 || MC >= 1.21.1 && MC <= 1.21.5 || MC == 26.3
         ,"ClientDimensionIdPacketMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"NetherPortalStateMixin",
+        //#if MC < 26.3
         "LightEngineAccessor",
-        "NetherPortalLightEngineMixin",
-        "NetherPortalLightUpdateMixin"
+        //#endif
+        "NetherPortalLightEngineMixin"
+        //#if MC < 26.3
+        ,"NetherPortalLightUpdateMixin"
+        //#endif
         //#endif
         //#if MC == 1.20.1
         //$$ ,"ClientboundRespawnPacketAccessor"

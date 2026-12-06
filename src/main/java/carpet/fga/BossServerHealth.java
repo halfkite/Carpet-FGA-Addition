@@ -5,7 +5,6 @@ package carpet.fga;
 //$$ import carpet.fga.mixin.DragonFightBossEventAccessor;
 //$$ import net.minecraft.server.level.ServerPlayer;
 //$$ import net.minecraft.world.entity.boss.wither.WitherBoss;
-//$$ import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 //$$ public final class BossServerHealth {
 //$$     private BossServerHealth() {}
 //$$     public static HalfMasaSupportPayloads.HealthResult find(ServerPlayer player, UUID bossId) {
@@ -18,10 +17,11 @@ package carpet.fga;
 //$$             }
 //$$         var fight = player.level().getDragonFight();
 //$$         if (fight != null) {
-//$$             var access = (DragonFightBossEventAccessor)fight;
-//$$             if (access.fga$bossEvent().getId().equals(bossId) && access.fga$bossEvent().getPlayers().contains(player))
+//$$             var event = ((DragonFightBossEventAccessor)fight).fga$bossEvent();
+//$$             if (event.getId().equals(bossId) && event.getPlayers().contains(player))
 //$$                 for (var dragon : player.level().getDragons())
-//$$                     if (dragon.getUUID().equals(access.fga$dragonUUID()))
+//$$                     // 2026-12-05T19:26+08:00 重构：用原版战斗 UUID 区分当前末影龙和同维度的其他龙
+//$$                     if (dragon.getUUID().equals(fight.dragonUUID()))
 //$$                         return new HalfMasaSupportPayloads.HealthResult(bossId, dragon.getHealth(), dragon.getMaxHealth());
 //$$         }
 //$$         return new HalfMasaSupportPayloads.HealthResult(bossId, 0, 0);

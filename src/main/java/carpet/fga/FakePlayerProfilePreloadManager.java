@@ -5,24 +5,25 @@ import carpet.CarpetSettings;
 //#if MC >= 1.21.4 && MC <= 26.3
 //$$ import carpet.fga.mixin.CarpetFakePlayerSpawningAccessor;
 //#endif
-import carpet.patches.EntityPlayerMPFake;
 import carpet.utils.Messenger;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
 //#if MC >= 1.21.10
 //$$ import net.minecraft.server.players.NameAndId;
 //$$ import net.minecraft.server.players.UserNameToIdResolver;
 //#else
 import net.minecraft.server.players.GameProfileCache;
 //#endif
+//#if MC != 26.3
+import carpet.patches.EntityPlayerMPFake;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+//#endif
 import net.minecraft.commands.CommandSourceStack;
 //#if MC >= 1.17
 import org.slf4j.Logger;
@@ -69,9 +70,12 @@ public final class FakePlayerProfilePreloadManager {
     private static final Map<MinecraftServer, Map<String, Set<CompletableFuture<?>>>> LEGACY_SPAWNS = new WeakHashMap<>();
     //#endif
     private static final ThreadLocal<Boolean> REPLAYING = ThreadLocal.withInitial(() -> false);
+    // 2026-12-05T20:00+08:00 重构：26.3 只预加载命令生成，直接生成及其 ORG 回调由调用方处理
+    //#if MC != 26.3
     private static final ThreadLocal<Integer> COMMAND_PASSTHROUGH = ThreadLocal.withInitial(() -> 0);
     private static volatile boolean externalSpawnCallbackLookupDone;
     private static volatile java.lang.reflect.Field externalSpawnCallbackField;
+    //#endif
 
     private FakePlayerProfilePreloadManager() {
     }
@@ -93,6 +97,7 @@ public final class FakePlayerProfilePreloadManager {
         return true;
     }
 
+    //#if MC != 26.3
     public static boolean interceptDirectSpawn(String name, MinecraftServer server, Vec3 position,
                                                double yaw, double pitch, ResourceKey<Level> dimension,
                                                GameType gameMode, boolean flying) {
@@ -131,6 +136,8 @@ public final class FakePlayerProfilePreloadManager {
             COMMAND_PASSTHROUGH.set(depth);
         }
     }
+
+    //#endif
 
     public static synchronized void close(MinecraftServer server) {
         //#if MC >= 1.21.1 && MC < 1.21.4
@@ -316,6 +323,7 @@ public final class FakePlayerProfilePreloadManager {
         return STATES.computeIfAbsent(server, ignored -> new ServerState());
     }
 
+    //#if MC != 26.3
     private static boolean hasExternalFakePlayerSpawnCallback() {
         java.lang.reflect.Field field = externalSpawnCallbackField();
         if (field == null) {
@@ -348,6 +356,7 @@ public final class FakePlayerProfilePreloadManager {
         }
         return externalSpawnCallbackField;
     }
+    //#endif
 
     private static void withReplay(Runnable action) {
         boolean previous = REPLAYING.get();

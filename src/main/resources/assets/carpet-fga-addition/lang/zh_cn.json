@@ -256,7 +256,7 @@
     "carpet.rule.woodStonecuttingRecipes.name":  "木材切石机配方",
     "carpet.rule.woodStonecuttingRecipes.desc":  "允许使用切石机合成木制品",
     "carpet.rule.villagerDoNotCraftBread.name":  "村民不合成面包",
-    "carpet.rule.villagerDoNotCraftBread.desc":  "让农民村民处理小麦的表现与26.3+一样，不再把小麦合成面包",
+    "carpet.rule.villagerDoNotCraftBread.desc":  "阻止农民村民在堆肥桶工作时把小麦合成面包",
     "carpet.rule.villagerUpgradeWhileTrading.name":  "交易时村民升级",
     "carpet.rule.villagerUpgradeWhileTrading.desc":  "让村民升级时的表现与26.3+一样，无需关闭交易界面即可等待并完成升级",
     "carpet.rule.villagerMinimumTradePrice.name":  "村民售价最低",

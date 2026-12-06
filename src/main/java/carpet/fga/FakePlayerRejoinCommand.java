@@ -27,8 +27,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
+//#if MC != 26.3
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+//#endif
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -168,6 +170,10 @@ public final class FakePlayerRejoinCommand {
     }
 
     private static boolean isSpawnInProgress(String name) {
+        //#if MC == 26.3
+        //$$ // 2026-12-05T19:03+08:00 重构：26.3 Carpet 公开待登录查询，普通 TIS 重连沿用其异步传递的坐骑标记
+        //$$ return EntityPlayerMPFake.isSpawningPlayer(name);
+        //#else
         try {
             Method method = EntityPlayerMPFake.class.getMethod("isSpawningPlayer", String.class);
             return Boolean.TRUE.equals(method.invoke(null, name));
@@ -176,6 +182,7 @@ public final class FakePlayerRejoinCommand {
             // pending until the player appears or the bounded timeout expires.
             return true;
         }
+        //#endif
     }
 
     public static boolean isTisRejoin() {
@@ -184,11 +191,17 @@ public final class FakePlayerRejoinCommand {
 
     private static ThreadLocal<?> findTisFlag() {
         if (!FabricLoader.getInstance().isModLoaded("carpet-tis-addition")) return null;
+        //#if MC == 26.3
+        //$$ try {
+            //$$ return carpettisaddition.helpers.carpet.tweaks.command.fakePlayerRejoin.FakePlayerRejoinHelper.isRejoin;
+        //$$ } catch (NoClassDefFoundError | NoSuchFieldError exception) {
+        //#else
         try {
             Class<?> helper = Class.forName("carpettisaddition.helpers.carpet.tweaks.command.fakePlayerRejoin.FakePlayerRejoinHelper");
             Field field = helper.getField("isRejoin");
             return (ThreadLocal<?>) field.get(null);
         } catch (ReflectiveOperationException | ClassCastException exception) {
+        //#endif
             CarpetSettings.LOG.warn("Carpet TIS rejoin flag is unavailable", exception);
             return null;
         }
