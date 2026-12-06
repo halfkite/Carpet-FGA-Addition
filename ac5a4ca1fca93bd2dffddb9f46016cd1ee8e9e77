@@ -21,6 +21,13 @@
       "github_asset_id": 840489715,
       "jar_name": "carpet-fga-addition-1.9.0-mc1.21.4.jar",
       "sha256": "2fe9cfb5e94e27a6c62b5ab82bc910a4524b1c84493609651134b989f309dc9c"
+    },
+    {
+      "build_project": "1.21.5",
+      "curseforge_file_id": "10082128",
+      "github_asset_id": 840489745,
+      "jar_name": "carpet-fga-addition-1.9.0-mc1.21.5.jar",
+      "sha256": "b23b6b2bed8dc3bb06d28b4ae6f8162634fb856a198499dd49790e5d6aeaffdd"
     }
   ],
   "release_commit": "ac5a4ca1fca93bd2dffddb9f46016cd1ee8e9e77",
