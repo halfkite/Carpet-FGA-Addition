@@ -426,7 +426,7 @@ public final class FakePlayerItemSortManager {
     // 2026-12-06T18:04+08:00 重构：断开连接的公告发出后才清理分类标记，仓库假人的清理仍在 Carpet 回调执行
     public static void clearSorterFakeNotice(ServerPlayer player) {
         if (player instanceof EntityPlayerMPFake) {
-            SORTER_FAKE_NOTICE_NAMES.remove(player.getGameProfile().getName().toLowerCase(Locale.ROOT));
+            SORTER_FAKE_NOTICE_NAMES.remove(PlayerPossessionManager.profileName(player.getGameProfile()).toLowerCase(Locale.ROOT));
         }
     }
     //#endif
