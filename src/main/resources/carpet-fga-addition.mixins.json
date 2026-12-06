@@ -363,8 +363,10 @@
         //#if MC < 26.3
         "LightEngineAccessor",
         //#endif
-        "NetherPortalLightEngineMixin",
-        "NetherPortalLightUpdateMixin"
+        "NetherPortalLightEngineMixin"
+        //#if MC < 26.3
+        ,"NetherPortalLightUpdateMixin"
+        //#endif
         //#endif
         //#if MC == 1.20.1
         //$$ ,"ClientboundRespawnPacketAccessor"

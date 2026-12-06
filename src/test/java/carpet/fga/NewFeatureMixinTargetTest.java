@@ -11,10 +11,17 @@
 //$$ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 //$$ import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 //$$ import net.minecraft.server.level.ServerPlayer;
+//$$ import net.minecraft.server.level.ServerLevel;
 //$$ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 //$$ import org.junit.jupiter.api.Test;
+//$$ import org.objectweb.asm.ClassReader;
+//$$ import org.objectweb.asm.Type;
+//$$ import org.objectweb.asm.tree.ClassNode;
+//$$ import org.spongepowered.asm.mixin.Mixin;
 //$$ import org.spongepowered.asm.mixin.injection.Inject;
+//$$ import org.spongepowered.asm.util.Annotations;
 //$$ import java.util.Arrays;
+//$$ import java.util.List;
 //$$ import java.io.InputStreamReader;
 //$$ import java.nio.charset.StandardCharsets;
 //$$ import java.util.Set;
@@ -22,6 +29,19 @@
 //$$ import static org.junit.jupiter.api.Assertions.*;
 //$$
 //$$ final class NewFeatureMixinTargetTest {
+//$$     // 2026-12-06T14:40+08:00 回归：父类也有同签名方法，必须同时校验实际注入的类
+//$$     @Test void portalChangesAreTrackedOnTheServerOverride() throws Exception {
+//$$         var bytecode = new ClassNode();
+//$$         try (var stream = NetherPortalStateMixin.class.getResourceAsStream("NetherPortalStateMixin.class")) {
+//$$             assertNotNull(stream);
+//$$             new ClassReader(stream).accept(bytecode, ClassReader.SKIP_CODE);
+//$$         }
+//$$         var annotation = Annotations.getInvisible(bytecode, Mixin.class);
+//$$         assertNotNull(annotation);
+//$$         assertEquals(List.of(Type.getType(ServerLevel.class)), Annotations.getValue(annotation, "value", false));
+//$$         check(NetherPortalStateMixin.class, ServerLevel.class);
+//$$     }
+//$$
 //$$     @Test void newInjectionSignaturesExistInTheBaselineGame() throws Exception {
 //$$         check(FastEatingMixin.class, LivingEntity.class);
 //$$         check(VehicleNoCrammingMixin.class, LivingEntity.class);
