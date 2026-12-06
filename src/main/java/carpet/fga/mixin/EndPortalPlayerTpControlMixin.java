@@ -27,7 +27,13 @@ public abstract class EndPortalPlayerTpControlMixin {
     // with false, repeat and verify vanilla teleportation. Never use a production save.
     //#if MC >= 1.21.5
     //#if MC >= 1.21.10
+    //#if MC == 1.21.10
+    //$$ // 2026-12-06T18:10+08:00 修复：1.21.9 与 1.21.10 共用 JAR，碰撞回调参数不同，按开发或生产方法名唯一匹配
+    //$$ @Inject(method = {"entityInside", "method_9548"}, at = @At("HEAD"), cancellable = true,
+    //$$         remap = false, require = 1, allow = 1)
+    //#else
     @Inject(method = "entityInside", at = @At("HEAD"), cancellable = true)
+    //#endif
     private void carpetFga$controlPlayerEndPortal(CallbackInfo ci,
                                                   @Local(argsOnly = true) Level level,
                                                   @Local(argsOnly = true) Entity entity) {
