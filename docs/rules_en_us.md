@@ -943,6 +943,8 @@ Snapshots 54-slot barrel capacity on server startup; enabling and disabling requ
 - Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3`
 - Installation: server-side FGA only; see the validation guide for in-game checks
 
+Keep TIS largeBarrel fixed after the startup check and restart to change barrel settings; restarting does not empty overflow, which must be removed before uninstalling the mods
+
 ### playerVehicleCapacity
 
 Sets total passenger capacity on boats including chest boats and rideable minecarts; only players gain extra seats; presets 4 and 8 or a custom positive integer; false keeps vanilla; the first passenger remains the driver; above 24 recommends vehicleNoCramming
@@ -952,6 +954,8 @@ Sets total passenger capacity on boats including chest boats and rideable mineca
 - Categories: `FGA`, `FEATURE`
 - Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3`
 - Installation: server-side FGA only; see the validation guide for in-game checks
+
+Extra player passengers use vanilla attachment positions and may share a seat; non-player capacity is not expanded
 
 ### vehicleNoCramming
 
@@ -1002,6 +1006,3 @@ Applies only during new or explicitly regenerated normal noise terrain; true kee
 - Categories: `FGA`, `FEATURE`
 - Effective versions: `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1.2`, `26.2`, `26.3`
 - Installation: server-side FGA only; see the validation guide for in-game checks
-
-Keep TIS largeBarrel fixed after the startup check and restart to change barrel settings; restarting does not empty overflow, which must be removed before uninstalling the mods
-Extra player passengers use vanilla attachment positions and may share a seat; non-player capacity is not expanded
