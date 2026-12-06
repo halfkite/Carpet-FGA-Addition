@@ -1,5 +1,10 @@
 # Minecraft 版本适配记录
 
+## 2026-12-06 合并死亡战利品表过滤（26.3）
+
+- 仅 `MC == 26.3` 由 `LivingEntityMixin` 同时处理 `entityDropRemoval` 和 `zombifiedPiglinDropReduction` 的战利品表过滤，移除 `EntityDropRemovalLootMixin`。通用配置逐栈读取，猪灵腐肉规则在开始生成这批战利品时读取。服务端安装即可，旧版本沿用原有注入
+- 26.3 完整构建及 128 项自动测试通过，归档 `mod-builds/20261206-153235/`。改前与改后分别在隔离服通过 56 组战利品对照（326 个断言）及 38 组装备回归（398 个断言），覆盖原版回调、真实死亡、预堆叠和生成中途切换规则。两个归档的 56 组结果逐行一致
+
 ## 2026-12-06 修复地狱门仅新门熄光（26.3）
 
 - 仅 `MC == 26.3` 将 `NetherPortalStateMixin` 注入 `ServerLevel.updatePOIOnBlockStateChange`。原版在服务端重写此方法，原先注入 `Level` 会漏记新点燃与拆除的地狱门。门的位置按维度记录，`onlynew` 继续使用原版光照数据包，服务端安装即可
