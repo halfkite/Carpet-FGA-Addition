@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 //#if MC >= 26.1
 //$$ package carpet.fga;
 
@@ -103,4 +104,5 @@
 //$$         }
 //$$     }
 //$$ }
+//#endif
 //#endif

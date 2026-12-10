@@ -1,6 +1,6 @@
 package carpet.fga.mixin;
 
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import carpet.fga.FGASettings;
 import carpet.fga.PlayerPossessionManager;
 import carpet.fga.PossessionPermissionContext;

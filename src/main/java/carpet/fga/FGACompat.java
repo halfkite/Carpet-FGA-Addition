@@ -31,6 +31,15 @@ public final class FGACompat {
     private FGACompat() {
     }
 
+    public static java.util.function.Predicate<CommandSourceStack> commandRequirement(
+            java.util.function.Predicate<CommandSourceStack> requirement) {
+        //#if MC >= 26.4
+        //$$ return new carpet.helpers.CommandSourceRequirement<>(requirement);
+        //#else
+        return requirement;
+        //#endif
+    }
+
     public static MutableComponent literal(String text) {
         //#if MC >= 1.19
         return Component.literal(text);

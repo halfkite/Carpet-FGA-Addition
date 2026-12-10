@@ -33,14 +33,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.concurrent.CompletableFuture;
 
-//#if MC == 26.3
+//#if MC == 26.3 || MC == 26.4
 //$$ // 2026-12-05T23:05+08:00 重构：两种原版生成器共用 buildTerrain 的虚空判定和按区块重生成例外
 //$$ @Mixin({NoiseBasedChunkGenerator.class, FlatLevelSource.class})
 //#else
 @Mixin(NoiseBasedChunkGenerator.class)
 //#endif
 public abstract class NoiseBasedChunkGeneratorVoidMixin {
-    //#if MC == 26.3
+    //#if MC == 26.3 || MC == 26.4
     //$$ @org.spongepowered.asm.mixin.Unique
     //#endif
     private static boolean voiding(ChunkAccess chunk){
@@ -62,9 +62,18 @@ public abstract class NoiseBasedChunkGeneratorVoidMixin {
     private void fga$skipCarvers(WorldGenRegion level,long seed,RandomState random,BiomeManager biomes,StructureManager structures,ChunkAccess chunk,GenerationStep.Carving carving,CallbackInfo ci){if(voiding(chunk))ci.cancel();}
     //#endif
     //#elseif MC >= 26.3
+    //#if MC >= 26.4
+    //$$ @Inject(method = "buildTerrain(Lnet/minecraft/world/level/chunk/ChunkAccess;Lnet/minecraft/world/level/levelgen/blending/Blender;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/server/level/WorldGenRegion;Ljava/util/Set;)Ljava/util/concurrent/CompletableFuture;",
+    //$$         at = @At("HEAD"), cancellable = true)
+    //#else
     //$$ @Inject(method="buildTerrain",at=@At("HEAD"),cancellable=true)
+    //#endif
     //$$ private void fga$skipTerrain(ChunkAccess chunk, Blender blender, RandomState random,
+    //#if MC >= 26.4
+    //$$         StructureManager structures, WorldGenRegion region,
+    //#else
     //$$         StructureManager structures, BiomeManager biomes, WorldGenRegion region,
+    //#endif
     //$$         Set<Holder<Biome>> biomeSet, CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir) {
     //$$     if (voiding(chunk)) cir.setReturnValue(CompletableFuture.completedFuture(chunk));
     //$$ }

@@ -8,7 +8,7 @@ Workflow 不创建或移动 Tag，不创建 Release，也不改写 Release 标�
 
 ## 发布项目与 Minecraft 1.21 兼容
 
-`settings.json.publishVersions` 是唯一发行项目列表。`.github/workflows/build.yml` 的 `prepare` job checkout 指定 ref 后读取该数组并输出 JSON matrix，后续构建通过 `fromJSON(needs.prepare.outputs.matrix)` 展开，不在 workflow 中维护第二份版本列表。
+`settings.json.publishVersions` 是唯一发行项目列表。Minecraft 26.4 已纳入后续构建矩阵，使用 Java 25 启动 Gradle；Minecraft 1.21 系列仍由 Java 21 工具链编译。`.github/workflows/build.yml` 的 `prepare` job checkout 指定 ref 后读取该数组并输出 JSON matrix，后续构建通过 `fromJSON(needs.prepare.outputs.matrix)` 展开，不在 workflow 中维护第二份版本列表。
 
 多版本 Gradle/Preprocessor 结构不再包含独立 `1.21` 项目。Minecraft 1.21 和 1.21.1 共用 `versions/1.21.1` 构建的 JAR：
 

@@ -1,4 +1,4 @@
-//#if MC >= 1.21.1 && MC <= 26.3
+//#if MC >= 1.21.1 && MC <= 26.4
 package carpet.fga.mixin;
 
 import carpet.fga.FGASettings;
@@ -47,7 +47,7 @@ public abstract class PossessionIntegratedServerMixin {
     }
 
     // Older integrated servers inherit this method; their base-class Mixin already applies.
-    //#if MC == 26.3
+    //#if MC == 26.3 || MC == 26.4
     //$$ @Inject(method = "getProfilePermissions", at = @At("HEAD"), cancellable = true)
     //$$ private void fga$originalPermissions(
             //#if MC >= 1.21.10

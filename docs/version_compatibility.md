@@ -1,5 +1,13 @@
 # Minecraft 版本适配记录
 
+## Minecraft 26.4 自动构建
+
+- 后续发布使用 `settings.json.publishVersions` 中的 `26.4` 节点。Fabric Loader 最低版本为 0.20.1，Fabric API 构建依赖为 0.169.3+26.4，Carpet 固定为 Fabric Carpet v26.4。GitHub Actions 使用 Java 25 启动 Gradle，并保留 Java 21 工具链。
+- `fakePlayerDropEnhancement` 门控为 `MC == 26.3 || MC == 26.4`，规则默认关闭，服务端安装 FGA 即可。沿用权限及配置和存档格式。
+- 已发布的 1.10.0 标签沿用原十个构建目标。GitHub Release 补附经过隔离服与客户端回归的 Minecraft 26.4 预览 JAR，见 1.10.0 更新日志。
+- `:26.4:build` 和 `:26.3:build` 通过，分别通过 35 项和 94 项 Java 测试。26.4 的构建 JAR 通过隔离服筛选丢弃及未安装 FGA 的客户端补全测试。
+- Minecraft 26.4 的假人分类、地图加载、地形重生成、自定义堆叠上限及第三方共装仍待验证或移植。
+
 ## 1.10.0 筛选丢弃
 
 - 正式包仅在 `MC == 26.3` 注册 `fakePlayerDropEnhancement`、`drop item` 和 `dropStack item`。规则默认关闭，服务端安装 FGA 即可。动作沿用 Carpet 权限及 FGA 夺舍保护，不新增配置格式、存档字段或网络协议。

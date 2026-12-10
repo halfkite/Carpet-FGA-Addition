@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 //#if MC >= 1.21
 package carpet.fga.mixin;
 
@@ -164,4 +165,5 @@ public abstract class StonecutterMenuFullShulkerMixin {
         FullShulkerBoxCraftingManager.unregisterStonecutterMenu(menu);
     }
 }
+//#endif
 //#endif

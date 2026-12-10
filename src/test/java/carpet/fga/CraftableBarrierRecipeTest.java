@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga;
 
 import com.google.gson.JsonArray;
@@ -56,3 +57,4 @@ final class CraftableBarrierRecipeTest {
         return values;
     }
 }
+//#endif

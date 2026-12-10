@@ -17,6 +17,22 @@ package carpet.fga.mixin;
 //$$ import org.spongepowered.asm.mixin.injection.At;
 //$$ @Mixin(FoodProperties.class)
 //$$ public abstract class SilentFoodNutritionMixin {
+//#if MC >= 26.4
+//$$     @WrapOperation(method = "onConsume", at = @At(value = "INVOKE", target =
+//$$             "Ljava/util/Optional;ifPresent(Ljava/util/function/Consumer;)V"))
+//$$     private <T> void fga$silentConsumeSound(java.util.Optional<T> sound,
+//$$             java.util.function.Consumer<? super T> playSound, Operation<Void> original,
+//$$             @Local(argsOnly = true) LivingEntity consumer) {
+//$$         if (!SilentFoodTransaction.isSilent(consumer)) original.call(sound, playSound);
+//$$     }
+//$$
+//$$     @WrapOperation(method = "onConsume", at = @At(value = "INVOKE", target =
+//$$             "Lnet/minecraft/world/entity/player/Player;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"))
+//$$     private void fga$silentBurp(net.minecraft.world.entity.player.Player consumer, SoundEvent sound,
+//$$             float volume, float pitch, Operation<Void> original) {
+//$$         if (!SilentFoodTransaction.isSilent(consumer)) original.call(consumer, sound, volume, pitch);
+//$$     }
+//#else
 //#if MC >= 1.21.5
 //$$     @WrapOperation(method = "onConsume", at = @At(value = "INVOKE", target =
 //$$             "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
@@ -30,5 +46,6 @@ package carpet.fga.mixin;
 //$$             @Local(argsOnly = true) LivingEntity consumer) {
 //$$         if (!SilentFoodTransaction.isSilent(consumer)) original.call(level, excluded, x, y, z, sound, category, volume, pitch);
 //$$     }
+//#endif
 //$$ }
 //#endif

@@ -1,4 +1,4 @@
-//#if MC >= 26.1
+//#if MC >= 26.1 && MC <= 26.3
 //$$ package carpet.fga.mixin;
 
 //$$ import carpet.fga.ModernVillagerTradeManager;

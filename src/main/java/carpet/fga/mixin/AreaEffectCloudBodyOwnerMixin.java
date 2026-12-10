@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 //#if MC >= 1.21.8
@@ -38,3 +39,4 @@ public abstract class AreaEffectCloudBodyOwnerMixin {
         return PossessionOwners.resolveMissingOwner(id, ((AreaEffectCloud) (Object) this).level());
     }
 }
+//#endif

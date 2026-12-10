@@ -13,7 +13,7 @@
 - 默认值：`false`
 - 可选值：`false`、`true`
 - 分类：FGA、FEATURE
-- 适配版本：Minecraft 26.3
+- 适配版本：Minecraft 26.3、26.4 预览
 
 ### 静默自动进食(silentAutoEat)
 

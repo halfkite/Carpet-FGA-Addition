@@ -48,7 +48,7 @@ public class FGASettings {
     /** FGA 自定义分类，会出现在 /carpet 菜单中作为可点击选项 */
     public static final String FGA = "FGA";
 
-    //#if MC == 26.3
+    //#if MC == 26.3 || MC == 26.4
     //$$ @carpet.api.settings.Rule(categories = {FGA, FEATURE})
     //$$ public static boolean fakePlayerDropEnhancement = false;
     //#endif
@@ -143,7 +143,7 @@ public class FGASettings {
     public static boolean serverAnnouncements = false;
     //#endif
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 1.21 && MC <= 26.4
     @carpet.api.settings.Rule(categories = {FGA, FEATURE},
             options = {"false", "true", "onlyfake", "opreal", "ops"})
     public static String playerPossession = "false";
@@ -158,7 +158,7 @@ public class FGASettings {
             options = {"false", "true"})
     public static boolean playerPossessionCrossDimension = true;
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 1.21 && MC <= 26.4
     @carpet.api.settings.Rule(categories = {FGA, FEATURE},
             options = {"false", "true"})
     public static boolean showControllerPrefix = false;
@@ -329,7 +329,7 @@ public class FGASettings {
     //#endif
     public static boolean fakePlayerRangeControl = false;
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 1.21 && MC <= 26.4
     @carpet.api.settings.Rule(categories = {FGA, FEATURE},
         options = {"false", "true"}
     )
@@ -634,7 +634,7 @@ public class FGASettings {
     }
     //#endif
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 1.21 && MC <= 26.4
     public static final String EXPERIENCE_LEVEL_COST_29_30 = "29-30";
     public static final String EXPERIENCE_LEVEL_COST_0_1 = "0-1";
     private static final String LEGACY_EXPERIENCE_LEVEL_COST_29_30 = "30级后每级升级消耗经验与29到30一样";
@@ -2130,11 +2130,19 @@ public class FGASettings {
     }
 
     public static int effectiveInventoryStackLimit(ItemStack stack) {
+        //#if MC >= 26.4
+        //$$ return stack.getMaxStackSize();
+        //#else
         return DroppedItemStackLimitConfig.effectiveInventoryLimit(stack);
+        //#endif
     }
 
     public static int effectiveContainerStackLimit(ItemStack stack) {
+        //#if MC >= 26.4
+        //$$ return stack.getMaxStackSize();
+        //#else
         return DroppedItemStackLimitConfig.effectiveContainerLimit(stack);
+        //#endif
     }
 
     public static double effectiveDroppedItemMergeDistance() {

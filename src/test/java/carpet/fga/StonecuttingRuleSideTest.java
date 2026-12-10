@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga;
 
 import net.minecraft.SharedConstants;
@@ -42,3 +43,4 @@ final class StonecuttingRuleSideTest {
         //#endif
     }
 }
+//#endif

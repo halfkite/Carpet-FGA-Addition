@@ -95,11 +95,13 @@ jobs:
         shell: bash
         run: printf '1.21.1\n' > versions/mainProject
 
-      - name: Set up Java ${{ matrix.java }}
+      - name: Set up Java toolchains
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: |
+            21
+            25
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4

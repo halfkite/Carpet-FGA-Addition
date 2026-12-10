@@ -1,4 +1,4 @@
-//#if MC == 26.3
+//#if MC == 26.3 || MC == 26.4
 //$$ package carpet.fga.drop;
 //$$
 //$$ import carpet.CarpetSettings;

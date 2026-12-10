@@ -3,15 +3,27 @@ package carpet.fga;
 
 import carpet.utils.CommandHelper;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+//#if MC >= 26.4
+//$$ import static net.minecraft.commands.arguments.IntegerArgument.integer;
+//$$ import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
+//$$ import static net.minecraft.commands.arguments.StringArgument.greedyString;
+//$$ import static net.minecraft.commands.arguments.StringArgument.getString;
+//$$ import static net.minecraft.commands.suggestions.SuggestionContext.suggest;
+//$$ import static net.minecraft.commands.suggestions.SuggestionContext.suggestResource;
+//#else
+import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+import static com.mojang.brigadier.arguments.StringArgumentType.greedyString;
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static net.minecraft.commands.SharedSuggestionProvider.suggest;
+import static net.minecraft.commands.SharedSuggestionProvider.suggestResource;
+//#endif
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceLocation;
 
@@ -25,7 +37,11 @@ public final class VillagerPerformanceCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("villagerPerformance")
+                //#if MC >= 26.4
+                //$$ .requires(CommandHelper.commandPermission(() -> FGASettings.villagerPerformanceOptimization))
+                //#else
                 .requires(source -> CommandHelper.canUseCommand(source, FGASettings.villagerPerformanceOptimization))
+                //#endif
                 .executes(VillagerPerformanceCommand::help)
                 .then(Commands.literal("help").executes(VillagerPerformanceCommand::help))
                 .then(Commands.literal("status").executes(VillagerPerformanceCommand::status))
@@ -39,8 +55,8 @@ public final class VillagerPerformanceCommand {
                         .then(Commands.literal("false").executes(c -> setGift(c, false)))
                         .then(Commands.literal("true").executes(c -> setGift(c, true)))
                         .then(Commands.literal("list").executes(c -> giftList(c, 1))
-                                .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                        .executes(c -> giftList(c, IntegerArgumentType.getInteger(c, "page")))))
+                                .then(Commands.argument("page", integer(1))
+                                        .executes(c -> giftList(c, getInteger(c, "page")))))
                         .then(collection(VillagerPerformanceConfig.Target.GIFT, VillagerPerformanceConfig.Kind.NAME))
                         .then(collection(VillagerPerformanceConfig.Target.GIFT, VillagerPerformanceConfig.Kind.BLOCK)))
                 .then(Commands.literal("wanderingTrader")
@@ -55,13 +71,13 @@ public final class VillagerPerformanceCommand {
             VillagerPerformanceConfig.Target target, VillagerPerformanceConfig.Kind kind) {
         String literal = kind == VillagerPerformanceConfig.Kind.NAME ? "name" : "block";
         return Commands.literal(literal)
-                .then(Commands.literal("add").then(Commands.argument("value", StringArgumentType.greedyString())
-                        .suggests((c,b) -> suggest(c,b,target,kind,false)).executes(c -> change(c,target,kind,true))))
-                .then(Commands.literal("remove").then(Commands.argument("value", StringArgumentType.greedyString())
-                        .suggests((c,b) -> suggest(c,b,target,kind,true)).executes(c -> change(c,target,kind,false))))
+                .then(Commands.literal("add").then(Commands.argument("value", greedyString())
+                        .suggests(collectionSuggestions(target, kind, false)).executes(c -> change(c,target,kind,true))))
+                .then(Commands.literal("remove").then(Commands.argument("value", greedyString())
+                        .suggests(collectionSuggestions(target, kind, true)).executes(c -> change(c,target,kind,false))))
                 .then(Commands.literal("list").executes(c -> list(c,target,kind,1))
-                        .then(Commands.argument("page", IntegerArgumentType.integer(1))
-                                .executes(c -> list(c,target,kind,IntegerArgumentType.getInteger(c,"page")))));
+                        .then(Commands.argument("page", integer(1))
+                                .executes(c -> list(c,target,kind,getInteger(c,"page")))));
     }
 
     private static int setMode(CommandContext<CommandSourceStack> c, String value) {
@@ -87,12 +103,12 @@ public final class VillagerPerformanceCommand {
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> wanderingTraderCollection(VillagerPerformanceConfig.Kind kind) {
         String literal = kind == VillagerPerformanceConfig.Kind.NAME ? "name" : "block";
         return Commands.literal(literal)
-                .then(Commands.literal("add").then(Commands.argument("value", StringArgumentType.greedyString()).executes(c -> changeWanderingTrader(c, kind, true))))
-                .then(Commands.literal("remove").then(Commands.argument("value", StringArgumentType.greedyString()).executes(c -> changeWanderingTrader(c, kind, false))))
+                .then(Commands.literal("add").then(Commands.argument("value", greedyString()).executes(c -> changeWanderingTrader(c, kind, true))))
+                .then(Commands.literal("remove").then(Commands.argument("value", greedyString()).executes(c -> changeWanderingTrader(c, kind, false))))
                 .then(Commands.literal("list").executes(c -> listWanderingTrader(c, kind)));
     }
     private static int changeWanderingTrader(CommandContext<CommandSourceStack> c, VillagerPerformanceConfig.Kind kind, boolean add) {
-        String value = StringArgumentType.getString(c, "value");
+        String value = getString(c, "value");
         try {
             boolean changed = add ? VillagerPerformanceConfig.addWanderingTrader(kind, value) : VillagerPerformanceConfig.removeWanderingTrader(kind, value);
             return changed ? ok(c, (add ? "已添加：" : "已移除：") + value) : error(c, (add ? "已存在：" : "未找到：") + value);
@@ -105,7 +121,7 @@ public final class VillagerPerformanceCommand {
     }
     private static int change(CommandContext<CommandSourceStack> c, VillagerPerformanceConfig.Target target,
                               VillagerPerformanceConfig.Kind kind, boolean add) {
-        String value=StringArgumentType.getString(c,"value");
+        String value=getString(c,"value");
         try {
             boolean changed=add?VillagerPerformanceConfig.add(target,kind,value):VillagerPerformanceConfig.remove(target,kind,value);
             if(!changed)return error(c,(add?"已存在：":"未找到：")+value);
@@ -183,11 +199,21 @@ public final class VillagerPerformanceCommand {
         return 1;
     }
 
-    private static CompletableFuture<Suggestions> suggest(CommandContext<CommandSourceStack> c, SuggestionsBuilder b,
+    private static com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack> collectionSuggestions(
+            VillagerPerformanceConfig.Target target, VillagerPerformanceConfig.Kind kind, boolean existing) {
+        //#if MC >= 26.4
+        //$$ return net.minecraft.commands.suggestions.SuggestionProviders.serverOnly(
+        //$$         (server, context, builder) -> suggestCollection(builder, target, kind, existing));
+        //#else
+        return (context, builder) -> suggestCollection(builder, target, kind, existing);
+        //#endif
+    }
+
+    private static CompletableFuture<Suggestions> suggestCollection(SuggestionsBuilder b,
                                                            VillagerPerformanceConfig.Target target,
                                                            VillagerPerformanceConfig.Kind kind, boolean existing) {
-        if(existing){Collection<String> values=kind==VillagerPerformanceConfig.Kind.NAME?VillagerPerformanceConfig.names(target):VillagerPerformanceConfig.blocks(target).stream().map(ResourceLocation::toString).toList();return SharedSuggestionProvider.suggest(values,b);}
-        if(kind==VillagerPerformanceConfig.Kind.BLOCK)return SharedSuggestionProvider.suggestResource(net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet(),b);
+        if(existing){Collection<String> values=kind==VillagerPerformanceConfig.Kind.NAME?VillagerPerformanceConfig.names(target):VillagerPerformanceConfig.blocks(target).stream().map(ResourceLocation::toString).toList();return suggest(values,b);}
+        if(kind==VillagerPerformanceConfig.Kind.BLOCK)return suggestResource(net.minecraft.core.registries.BuiltInRegistries.BLOCK.keySet(),b);
         return b.buildFuture();
     }
     private record GiftEntry(String kind, String value, String commandKind) {}

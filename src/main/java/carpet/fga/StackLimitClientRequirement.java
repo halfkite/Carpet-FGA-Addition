@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga;
 
 import carpet.patches.EntityPlayerMPFake;
@@ -73,3 +74,4 @@ public final class StackLimitClientRequirement {
         HANDSHAKE_GRACE.clear();
     }
 }
+//#endif

@@ -20,17 +20,39 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = PlayerCommand.class, remap = false)
 public class PlayerCommandMixin {
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 26.4
+    //$$ @org.spongepowered.asm.mixin.Shadow
+    //$$ private static java.util.Collection<String> getPlayerSuggestions(MinecraftServer server) {
+    //$$     throw new AssertionError();
+    //$$ }
+    //$$
+    //$$ @Inject(method = "lambda$register$1", at = @At("HEAD"), cancellable = true)
+    //$$ private static void fga$possessionSuggestions(MinecraftServer server,
+    //$$         CommandContext<? extends net.minecraft.commands.suggestions.SuggestionContext> context,
+    //$$         com.mojang.brigadier.suggestion.SuggestionsBuilder builder,
+    //$$         CallbackInfoReturnable<java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>> cir) {
+    //$$     var source = context.getSource().entity() instanceof net.minecraft.server.level.ServerPlayer player
+    //$$             ? player.createCommandSourceStack() : server.createCommandSourceStack();
+    //$$     cir.setReturnValue(net.minecraft.commands.suggestions.SuggestionContext.suggest(
+    //$$             carpet.fga.PlayerPossessionCommand.suggestNames(source, getPlayerSuggestions(server)), builder));
+    //$$ }
+    //#elseif MC >= 1.21
     @Inject(method = "getPlayerSuggestions", at = @At("RETURN"), cancellable = true, remap = false)
     private static void fga$possessionSuggestions(CommandSourceStack source,
             CallbackInfoReturnable<java.util.Collection<String>> cir) {
         cir.setReturnValue(carpet.fga.PlayerPossessionCommand.suggestNames(source, cir.getReturnValue()));
     }
+    //#endif
 
+    //#if MC >= 1.21 && MC <= 26.4
     @Inject(method = "cantManipulate", at = @At("HEAD"), cancellable = true, remap = false)
     private static void fga$protectPossession(CommandContext<CommandSourceStack> context, CallbackInfoReturnable<Boolean> cir) {
         var target = context.getSource().getServer().getPlayerList().getPlayerByName(
+                //#if MC >= 26.4
+                //$$ net.minecraft.commands.arguments.StringArgument.getString(context, "player"));
+                //#else
                 com.mojang.brigadier.arguments.StringArgumentType.getString(context, "player"));
+                //#endif
         if (target != null && carpet.fga.PlayerPossessionManager.isParticipant(target)) {
             context.getSource().sendFailure(carpet.fga.PlayerPossessionManager.text(context.getSource().getPlayer(), "busy"));
             cir.setReturnValue(true);
@@ -52,7 +74,7 @@ public class PlayerCommandMixin {
         //#endif
     }
 
-    // 2026-12-06T17:38+08:00 重构：仅在直接生成钩子生效的版本跟踪命令透传
+    // 2026-12-05T20:00+08:00 重构：只有同时拦截直接生成的旧路径才需要在命令返回时清理标记
     //#if MC == 1.20.1 || MC == 1.21.1
     @Inject(method = "spawn", at = @At("RETURN"), remap = false)
     private static void carpetFga$finishCommandFakePlayerProfile(

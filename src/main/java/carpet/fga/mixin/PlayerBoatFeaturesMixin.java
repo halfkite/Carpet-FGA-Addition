@@ -30,7 +30,7 @@ public abstract class PlayerBoatFeaturesMixin implements VehicleJumpAccess {
 
     // 2026-12-06T17:36+08:00 移植：在船判断乘客的入口调整玩家座位数，沿用原版水下检查和非玩家座位数
     @ModifyExpressionValue(method = "canAddPassenger", at = @At(value = "INVOKE",
-            //#if MC >= 1.21.11
+        //#if MC >= 1.21.11
         //$$ target = "Lnet/minecraft/world/entity/vehicle/boat/AbstractBoat;getMaxPassengers()I"))
         //#elseif MC >= 1.21.3
         //$$ target = "Lnet/minecraft/world/entity/vehicle/AbstractBoat;getMaxPassengers()I"))

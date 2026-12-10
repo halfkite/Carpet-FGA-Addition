@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 import carpet.fga.PossessionOwners;
@@ -23,3 +24,4 @@ public abstract class InteractionBodyActorMixin {
         return PossessionOwners.counterpartId(stored);
     }
 }
+//#endif

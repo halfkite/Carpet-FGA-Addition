@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 //#if MC >= 1.21
 package carpet.fga.mixin;
 
@@ -79,4 +80,5 @@ abstract class ResilientBlockStateMixin {
     //$$ }
     //#endif
 }
+//#endif
 //#endif

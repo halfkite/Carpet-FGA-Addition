@@ -1,6 +1,6 @@
 package carpet.fga;
 
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.stats.ServerStatsCounter;
-//#if MC >= 1.21.1 && MC <= 26.3
+//#if MC >= 1.21.1 && MC <= 26.4
 import net.minecraft.stats.Stat;
 //#endif
 import carpet.fga.mixin.PossessionStatsCounterAccessor;
@@ -26,7 +26,7 @@ import net.minecraft.world.level.GameType;
 
 import java.util.ArrayList;
 import java.util.List;
-//#if MC >= 1.21.1 && MC <= 26.3
+//#if MC >= 1.21.1 && MC <= 26.4
 import java.util.Map;
 //#endif
 import java.util.UUID;
@@ -36,7 +36,7 @@ public final class SwapSnapshot {
     private final GameProfile profile;
     private final boolean fallFlying;
     private final boolean wonGame;
-    //#if MC >= 1.21.1 && MC <= 26.3
+    //#if MC >= 1.21.1 && MC <= 26.4
     private final Map<Stat<?>, Integer> stats;
     //#else
     //$$ private final ServerStatsCounter stats;
@@ -84,7 +84,7 @@ public final class SwapSnapshot {
         this.profile = player.getGameProfile();
         this.fallFlying = player.isFallFlying();
         this.wonGame = player.wonGame;
-        //#if MC >= 1.21.1 && MC <= 26.3
+        //#if MC >= 1.21.1 && MC <= 26.4
         this.stats = Map.copyOf(((PossessionStatsCounterAccessor) player.getStats()).fga$stats());
         //#else
         //$$ this.stats = player.getStats();
@@ -236,7 +236,7 @@ public final class SwapSnapshot {
         abilities.applyTo(player.getAbilities());
         player.onUpdateAbilities();
 
-        //#if MC >= 1.21.1 && MC <= 26.3
+        //#if MC >= 1.21.1 && MC <= 26.4
         ServerStatsCounter targetStats = player.getStats();
         // Vanilla stat packets merge values: send explicit zeros for target-only entries.
         for (var stat : List.copyOf(((PossessionStatsCounterAccessor) targetStats).fga$stats().keySet())) {

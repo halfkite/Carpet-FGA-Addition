@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 import carpet.fga.PossessionOwners;
@@ -22,3 +23,4 @@ public abstract class AllayBodyFriendMixin {
         return PossessionOwners.counterpartId(actor);
     }
 }
+//#endif

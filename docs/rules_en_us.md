@@ -13,7 +13,7 @@ Extends `/player` drop and dropStack with item IDs, tags, vanilla component pred
 - Default: `false`
 - Options: `false`, `true`
 - Categories: FGA, FEATURE
-- Supported versions: Minecraft 26.3
+- Supported versions: Minecraft 26.3 and 26.4 preview
 
 ### silentAutoEat
 

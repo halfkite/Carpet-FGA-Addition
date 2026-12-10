@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 import carpet.fga.FGASettings;
@@ -103,3 +104,4 @@ public abstract class PiglinAiMixin {
         //#endif
     }
 }
+//#endif

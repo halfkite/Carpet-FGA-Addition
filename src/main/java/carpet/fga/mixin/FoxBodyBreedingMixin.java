@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 //#if MC <= 1.21.4
@@ -16,4 +17,5 @@ public abstract class FoxBodyBreedingMixin {
         return PossessionOwners.counterpartId(actor);
     }
 }
+//#endif
 //#endif

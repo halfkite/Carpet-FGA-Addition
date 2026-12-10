@@ -2,7 +2,7 @@
 
 > 文档版本：`1.6.2`
 
-## 筛选丢弃物品（26.3）
+## 筛选丢弃物品（26.3、26.4 预览）
 
 开启 `fakePlayerDropEnhancement` 后可用。控制权限沿用 Carpet `commandPlayer` 和 FGA 的夺舍保护，服务端安装 FGA 即可。
 

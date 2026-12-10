@@ -2,7 +2,7 @@ package carpet.fga;
 
 import carpet.CarpetExtension;
 import carpet.CarpetServer;
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 //#endif
@@ -46,14 +46,14 @@ public class FGAExtension implements CarpetExtension {
         //#if MC == 26.3
         registerFakePlayerItemSortRuleObserver();
         //#endif
-        //#if MC == 26.3
+        //#if MC == 26.3 || MC == 26.4
         //$$ net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
         //$$     if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
         //$$         carpet.fga.drop.FakePlayerDropCommand.cancel(player);
         //$$     }
         //$$ });
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         registerCommandTreeJoinRefresh();
         //#endif
         registerUnlimitedFillLegacyBridge();
@@ -62,7 +62,7 @@ public class FGAExtension implements CarpetExtension {
         //#if MC >= 1.21 && MC <= 26.3
         registerEnchantedGoldenCarrotObserver();
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         // Restore swapped body state before vanilla saves player data during shutdown.
         // Waiting until onServerClosed is too late and can persist the temporary position
         // of the possessed body as the controller's next-login position.
@@ -116,7 +116,9 @@ public class FGAExtension implements CarpetExtension {
         //#endif
         VehicleStopConfig.load(server);
         VehicleStopManager.clear();
+        //#if MC <= 26.3
         RecipeBookAlwaysUnlockedManager.clear();
+        //#endif
         //#if MC >= 1.21 && MC <= 26.3
         PlayerTpEndControlManager.load(server);
         //#endif
@@ -168,7 +170,7 @@ public class FGAExtension implements CarpetExtension {
         TeleportDimensionSuffixCommand.register(dispatcher);
         //#endif
         RangePlayerCommand.register(dispatcher);
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         PlayerPossessionStatusCommand.register(dispatcher);
         //#endif
         //#if MC <= 26.3
@@ -225,10 +227,10 @@ public class FGAExtension implements CarpetExtension {
         //#if MC >= 1.21 && MC <= 26.3
         NetherPortalLightManager.tick(server);
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         PlayerPossessionManager.tick(server);
         //#endif
-        //#if MC >= 1.20.1
+        //#if MC >= 1.20.1 && MC <= 26.3
         StackLimitClientRequirement.tick(server);
         //#endif
         RangeActionManager.tick(server);
@@ -280,12 +282,14 @@ public class FGAExtension implements CarpetExtension {
         JoinNoticeConfig.clear();
         AnnouncementConfig.clear();
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         PlayerPossessionManager.clear();
         //#endif
         VehicleStopConfig.clear();
         VehicleStopManager.clear();
+        //#if MC <= 26.3
         RecipeBookAlwaysUnlockedManager.clear();
+        //#endif
         //#if MC >= 1.21 && MC <= 26.3
         PlayerTpEndControlManager.clear();
         //#endif
@@ -342,7 +346,7 @@ public class FGAExtension implements CarpetExtension {
         //#if MC <= 26.3
         DeathDropPreStackManager.clear();
         //#endif
-        //#if MC >= 1.20.1
+        //#if MC >= 1.20.1 && MC <= 26.3
         StackLimitClientRequirement.clear();
         //#endif
         RangeActionManager.clear();
@@ -357,11 +361,11 @@ public class FGAExtension implements CarpetExtension {
         //#if MC == 26.3
         //$$ PlayerSortInventoryApi.disconnect(player);
         //#endif
-        //#if MC == 26.3
+        //#if MC == 26.3 || MC == 26.4
         //$$ carpet.fga.drop.FakePlayerDropCommand.cancel(player);
         //#endif
         FGAModDetector.remove(player);
-        //#if MC >= 1.20.1
+        //#if MC >= 1.20.1 && MC <= 26.3
         StackLimitClientRequirement.onPlayerLoggedOut(player);
         //#endif
         //#if MC == 1.20.1 || MC == 1.21.1 || MC == 26.3
@@ -383,10 +387,12 @@ public class FGAExtension implements CarpetExtension {
 
     @Override
     public void onPlayerLoggedIn(net.minecraft.server.level.ServerPlayer player) {
-        //#if MC >= 1.20.1
+        //#if MC >= 1.20.1 && MC <= 26.3
         StackLimitClientRequirement.onPlayerLoggedIn(player);
         //#endif
+        //#if MC <= 26.3
         RecipeBookAlwaysUnlockedManager.onPlayerLoggedIn(player);
+        //#endif
         //#if MC == 1.20.1 || MC == 1.21.1 || MC == 26.3
         if (player instanceof carpet.patches.EntityPlayerMPFake) {
             FakePlayerItemSortManager.onSorterPlayerLoggedIn(player);
@@ -433,13 +439,13 @@ public class FGAExtension implements CarpetExtension {
         //#if MC >= 1.19
         carpet.api.settings.SettingsManager.registerGlobalRuleObserver((source, rule, userInput) -> {
             if (!"droppedItemStackLimit".equals(rule.name())
-                    //#if MC == 26.3
+                    //#if MC == 26.3 || MC == 26.4
                     //$$ && !"fakePlayerDropEnhancement".equals(rule.name())
                     //#endif
                     //#if MC >= 1.21.1 && MC <= 26.3
                     && !"enhancedFakePlayerRejoin".equals(rule.name())
                     //#endif
-                    //#if MC >= 1.21 && MC <= 26.3
+                    //#if MC >= 1.21 && MC <= 26.4
                     && !"playerPossession".equals(rule.name())
                     && !"playerPossessionDistance".equals(rule.name())
                     && !"playerPossessionCrossDimension".equals(rule.name())
@@ -469,7 +475,7 @@ public class FGAExtension implements CarpetExtension {
             }
             MinecraftServer server = CarpetServer.minecraft_server;
             if (server != null) {
-                //#if MC >= 1.21 && MC <= 26.3
+                //#if MC >= 1.21 && MC <= 26.4
                 if ("playerPossession".equals(rule.name())
                         || "playerPossessionDistance".equals(rule.name())
                         || "playerPossessionCrossDimension".equals(rule.name())
@@ -488,7 +494,7 @@ public class FGAExtension implements CarpetExtension {
                     PiglinBarterCustomizationManager.onRuleChanged(server);
                 }
                 //#endif
-                //#if MC == 26.3
+                //#if MC == 26.3 || MC == 26.4
                 //$$ if ("fakePlayerDropEnhancement".equals(rule.name()) && !Boolean.TRUE.equals(rule.value())) {
                 //$$     server.getPlayerList().getPlayers().forEach(carpet.fga.drop.FakePlayerDropCommand::cancel);
                 //$$ }
@@ -511,7 +517,7 @@ public class FGAExtension implements CarpetExtension {
     }
     //#endif
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 1.21 && MC <= 26.4
     /**
      * High-version clients can receive the initial command tree before a
      * Carpet rule loaded from the server state has reached its final value.
@@ -534,7 +540,7 @@ public class FGAExtension implements CarpetExtension {
     //#endif
 
     private static void refreshCommandTree(MinecraftServer server) {
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         server.getPlayerList().getPlayers().forEach(player -> server.getCommands().sendCommands(player));
         //#else
         CommandHelper.notifyPlayersCommandsChanged(server);

@@ -5,7 +5,9 @@ import carpet.fga.FGACompat;
 import carpet.fga.MobEquipmentContainer;
 import carpet.fga.MobEquipmentMenu;
 import carpet.fga.VillagerBreedingAnimalization;
+//#if MC <= 26.3
 import carpet.fga.EntityDropRemovalConfig;
+//#endif
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.world.entity.EquipmentSlot;
 import org.spongepowered.asm.mixin.Unique;
@@ -109,7 +111,11 @@ public abstract class MobMixin {
         // Vanilla marks equipment with a base drop chance above 1 as guaranteed before applying enchantments.
         if (getEquipmentDropChance(slot) > 1.0F) return filtered;
         //#endif
+        //#if MC <= 26.3
         return EntityDropRemovalConfig.shouldRemoveEquipment(mob, filtered) ? ItemStack.EMPTY : filtered;
+        //#else
+        //$$ return filtered;
+        //#endif
     }
 
     @Unique

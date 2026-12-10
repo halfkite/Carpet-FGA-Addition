@@ -1,6 +1,6 @@
 package carpet.fga;
 
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -19,7 +19,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+//#if MC >= 26.4
+//$$ import static net.minecraft.commands.arguments.StringArgument.getString;
+//#else
 import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+//#endif
 
 /** Read-only inspection of the active possession pairs. */
 public final class PlayerPossessionStatusCommand {
@@ -28,16 +32,29 @@ public final class PlayerPossessionStatusCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("controlPlayer")
+                //#if MC >= 26.4
+                //$$ .requires(carpet.utils.CommandHelper.requireCondition(PlayerPossessionManager::isActive))
+                //#else
                 .requires(source -> PlayerPossessionManager.isActive())
+                //#endif
                 .executes(PlayerPossessionStatusCommand::self)
                 .then(Commands.literal("list").executes(PlayerPossessionStatusCommand::list))
+                //#if MC >= 26.4
+                //$$ .then(Commands.argument("player", net.minecraft.commands.arguments.StringArgument.word())
+                //#else
                 .then(Commands.argument("player", StringArgumentType.word())
+                //#endif
                         .suggests(SUGGEST_PLAYERS)
                         .executes(PlayerPossessionStatusCommand::selected)));
     }
 
-    private static final SuggestionProvider<CommandSourceStack> SUGGEST_PLAYERS = (context, builder) -> {
-        MinecraftServer server = context.getSource().getServer();
+    private static final SuggestionProvider<CommandSourceStack> SUGGEST_PLAYERS =
+            //#if MC >= 26.4
+            //$$ net.minecraft.commands.suggestions.SuggestionProviders.serverOnly((server, context, builder) -> {
+            //#else
+            (context, builder) -> {
+                MinecraftServer server = context.getSource().getServer();
+            //#endif
         Set<String> names = new LinkedHashSet<>();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             names.add(player.getScoreboardName());
@@ -46,7 +63,11 @@ public final class PlayerPossessionStatusCommand {
         }
         for (String name : names) if (!name.isEmpty()) builder.suggest(name);
         return builder.buildFuture();
-    };
+            //#if MC >= 26.4
+            //$$ });
+            //#else
+            };
+            //#endif
 
     private static int list(CommandContext<CommandSourceStack> context) {
         MinecraftServer server = context.getSource().getServer();

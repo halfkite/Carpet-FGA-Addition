@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 //#if MC >= 1.21.8 && MC <= 26.3
@@ -27,4 +28,5 @@ package carpet.fga.mixin;
 //$$     }
 //#endif
 //$$ }
+//#endif
 //#endif

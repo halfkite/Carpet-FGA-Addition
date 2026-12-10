@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga;
 
 //#if MC >= 1.21.10
@@ -30,3 +31,4 @@ final class SorterNameCachePathTest {
         assertThrows(IOException.class, () -> FakePlayerItemSortManager.vanillaCacheFile(null));
     }
 }
+//#endif

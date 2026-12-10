@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - cg
   pull_request:
   workflow_dispatch:
     inputs:

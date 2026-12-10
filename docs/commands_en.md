@@ -2,7 +2,7 @@
 
 > Documentation version: `1.6.2`
 
-## Filtered item dropping (26.3)
+## Filtered item dropping (26.3 and 26.4 preview)
 
 Enable `fakePlayerDropEnhancement` on the server. Carpet's `commandPlayer` permissions and FGA's possession checks apply. Clients can use vanilla commands and suggestions.
 

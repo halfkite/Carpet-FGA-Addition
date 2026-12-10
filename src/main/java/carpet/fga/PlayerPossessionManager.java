@@ -1,6 +1,6 @@
 package carpet.fga;
 
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import carpet.CarpetSettings;
 import carpet.CarpetServer;
 import carpet.patches.EntityPlayerMPFake;
@@ -192,7 +192,7 @@ public final class PlayerPossessionManager {
         return SWAPS.originalName(id, currentServer);
     }
 
-    //#if MC >= 1.21.1 && MC <= 26.3
+    //#if MC >= 1.21.1 && MC <= 26.4
     /** The login identity of an active participant, before its display profile changed. */
     public static com.mojang.authlib.GameProfile originalProfile(UUID id, MinecraftServer currentServer) {
         return isParticipantId(id) ? SWAPS.originalProfile(id, currentServer) : null;
@@ -276,6 +276,10 @@ public final class PlayerPossessionManager {
         if (!controller.isAlive() || !target.isAlive() || controller.isRemoved() || target.isRemoved()
                 || CarpetServer.minecraft_server == null) return "unavailable";
 
+        //#if MC == 26.3 || MC == 26.4
+        //$$ carpet.fga.drop.FakePlayerDropCommand.cancel(controller);
+        //$$ carpet.fga.drop.FakePlayerDropCommand.cancel(target);
+        //#endif
         String controllerName = controller.getScoreboardName();
         String targetName = target.getScoreboardName();
         PlayerSwapManager.SwapResult result = SWAPS.swap(controller, target);

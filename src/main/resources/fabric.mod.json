@@ -19,7 +19,7 @@
         "__FGA_OPTIONAL_ORG_EXPERIENCE_MIXIN__"
     ],
     "depends": {
-        "fabricloader": ">=0.15.11",
+        "fabricloader": "${fabric_loader_dependency}",
         "fabric-api": "${fabric_api_dependency}",
         "minecraft": "${minecraft_dependency}",
         "java": ">=${java_level}",

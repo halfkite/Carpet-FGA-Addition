@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 //#if MC >= 1.21
 package carpet.fga;
 
@@ -84,4 +85,5 @@ public final class ResilientBlocks {
         return lower.equals("false") ? lower : value;
     }
 }
+//#endif
 //#endif

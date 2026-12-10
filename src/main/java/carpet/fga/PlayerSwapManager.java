@@ -1,6 +1,6 @@
 package carpet.fga;
 
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import carpet.CarpetServer;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.network.chat.Component;
@@ -42,7 +42,9 @@ public final class PlayerSwapManager {
         originalStates.put(uidA, snapA);
         originalStates.put(uidB, snapB);
 
+        //#if MC <= 26.3
         PossessionOwners.swapFishingHooks(playerA, playerB);
+        //#endif
         snapB.applyTo(playerA, snapB.gameProfile());
         snapA.applyTo(playerB, snapA.gameProfile());
 
@@ -74,7 +76,9 @@ public final class PlayerSwapManager {
             return SwapResult.fail(Component.translatable("fga.possession.failed"));
         }
         if (currentB != null) {
+            //#if MC <= 26.3
             PossessionOwners.swapFishingHooks(initiator, playerB);
+            //#endif
             currentB.applyTo(initiator, origA.gameProfile());
         } else {
             origA.applyTo(initiator, origA.gameProfile());

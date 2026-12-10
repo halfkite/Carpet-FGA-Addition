@@ -1,6 +1,6 @@
 package carpet.fga;
 
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 import carpet.CarpetServer;
 import carpet.fga.mixin.PossessionChunkMapAccessor;
 import carpet.fga.mixin.PossessionPlayerAccessor;

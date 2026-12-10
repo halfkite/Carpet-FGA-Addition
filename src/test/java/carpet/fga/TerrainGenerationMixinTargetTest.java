@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class TerrainGenerationMixinTargetTest {
+    //#if MC <= 26.3
     @Test void lazyRegenerationTargetsExistOnTheActualGameVersion() throws Exception {
         assertEquals(CompletableFuture.class,
                 ChunkMap.class.getDeclaredMethod("scheduleChunkLoad", ChunkPos.class).getReturnType());
@@ -36,9 +37,11 @@ final class TerrainGenerationMixinTargetTest {
                 ChunkAccess.class.getDeclaredField("levelHeightAccessor").getType());
     }
 
+    //#endif
+
     @Test void terrainAndDecorationInjectionsMatchActualGeneratorSignatures() throws Exception {
         verifyInjections(NoiseBasedChunkGeneratorVoidMixin.class, NoiseBasedChunkGenerator.class);
-        //#if MC == 26.3
+        //#if MC == 26.3 || MC == 26.4
         //$$ verifyInjections(NoiseBasedChunkGeneratorVoidMixin.class, FlatLevelSource.class);
         //#else
         verifyInjections(FlatLevelSourceVoidMixin.class, FlatLevelSource.class);
@@ -54,15 +57,20 @@ final class TerrainGenerationMixinTargetTest {
             assertEquals(1, config.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
             Set<String> mixins = java.util.stream.StreamSupport.stream(config.getAsJsonArray("mixins").spliterator(), false)
                     .map(element -> element.getAsString()).collect(Collectors.toSet());
-            assertFalse(mixins.contains("ChunkMapRegenerationAccessor"));
-            //#if MC == 26.3
+            //#if MC == 26.3 || MC == 26.4
+            //$$ assertFalse(mixins.contains("ChunkMapRegenerationAccessor"));
             //$$ assertFalse(mixins.contains("FlatLevelSourceVoidMixin"));
             //#else
+            assertTrue(mixins.contains("ChunkMapRegenerationAccessor"));
             assertTrue(mixins.contains("FlatLevelSourceVoidMixin"));
             //#endif
+            //#if MC <= 26.3
             assertTrue(mixins.containsAll(Set.of("ChunkMapRegenerationMixin",
                     "ChunkAccessLevelAccessor", "NoiseBasedChunkGeneratorVoidMixin",
                     "ChunkGeneratorVoidDecorationMixin")), mixins.toString());
+            //#else
+            //$$ assertTrue(mixins.containsAll(Set.of("NoiseBasedChunkGeneratorVoidMixin", "ChunkGeneratorVoidDecorationMixin")));
+            //#endif
         }
     }
 

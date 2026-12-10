@@ -1,7 +1,9 @@
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 package carpet.fga.mixin;
 
+//#if MC <= 26.3
 import carpet.fga.SpectatorFreeTeleport;
+//#endif
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -11,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerSpectatorTeleportMixin {
-    //#if MC == 26.3
+    //#if MC == 26.3 || MC == 26.4
     //$$ @Inject(method = "setGameMode", at = @At("RETURN"))
     //$$ private void fga$cancelFilteredDropsOnSpectator(GameType gameType, CallbackInfoReturnable<Boolean> cir) {
     //$$     if (gameType == GameType.SPECTATOR && Boolean.TRUE.equals(cir.getReturnValue())) {
@@ -20,6 +22,7 @@ public abstract class ServerPlayerSpectatorTeleportMixin {
     //$$ }
     //#endif
 
+    //#if MC <= 26.3
     @Inject(
             method = "setGameMode",
             at = @At("RETURN"),
@@ -43,5 +46,6 @@ public abstract class ServerPlayerSpectatorTeleportMixin {
         player.server.getCommands().sendCommands(player);
         //#endif
     }
+    //#endif
 }
 //#endif

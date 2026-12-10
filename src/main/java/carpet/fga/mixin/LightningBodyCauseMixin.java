@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 import carpet.fga.PossessionOwners;
@@ -21,3 +22,4 @@ public abstract class LightningBodyCauseMixin {
         return (ServerPlayer) PossessionOwners.counterpart(stored);
     }
 }
+//#endif

@@ -42,12 +42,13 @@
         "LegacyPlayerVehicleInputMixin",
         "LegacyPlayerMinecartJumpMixin",
         //#endif
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         "PossessionTrackedEntityAccessor",
         "PossessionChunkMapAccessor",
         "PossessionStatsCounterAccessor",
         "PossessionPlayerAccessor",
         "PossessionFakePlayerMixin",
+        //#if MC <= 26.3
         "FoxBodyTrustMixin",
         "FoxBodyDefenseMixin",
         //#if MC <= 1.21.4
@@ -77,11 +78,12 @@
         //#if MC >= 1.21.3
         //$$ "PossessionPearlRegistryMixin",
         //#endif
+        //#endif
         //#if MC >= 26.1 && MC <= 26.3
         //$$ "FakePlayerRejoinVehicleMixin",
         //#endif
         "PossessionPermissionMixin",
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         "PossessionLogoutMixin",
         //#endif
         "PossessionPlayerNameMixin",
@@ -89,7 +91,7 @@
         //#if MC >= 1.20
         "PlayerCommandMixin",
         //#endif
-        //#if MC == 26.3
+        //#if MC == 26.3 || MC == 26.4
         //$$ "FakePlayerDropCommandMixin",
         //$$ "FakePlayerDropActionMixin",
         //$$ "FakePlayerDropPackMixin",
@@ -97,11 +99,15 @@
         "LivingEntityMixin",
         "MobMixin",
         "MobBackpackMixin",
+        //#if MC <= 26.3
         "MobBackpackDataFixMixin",
-        //#if MC > 1.21.1
+        //#endif
+        //#if MC > 1.21.1 && MC <= 26.3
         //$$ "CarpetLegacyRuleDefaultsMixin",
         //#endif
+        //#if MC <= 26.3
         "PiglinAiMixin",
+        //#endif
         //#if MC >= 1.19.3
         "ClientboundPlayerInfoUpdatePacketMixin",
         //#endif
@@ -162,7 +168,7 @@
         "VillagerMinimumTradePriceMixin",
         "VisibleTradersFutureMerchantOfferMixin"
         //#endif
-        //#if MC >= 26.1
+        //#if MC >= 26.1 && MC <= 26.3
         //$$ ,"MerchantOfferAccessor",
         //$$ "ModernVillagerTradeMixin",
         //$$ "ModernVillagerProfessionMixin"
@@ -245,7 +251,9 @@
         //#endif
         //#if MC >= 1.21
         ,"PlayerListUnlimitedPlayersMixin",
+        //#if MC <= 26.3
         "StonecutterMenuFullShulkerMixin",
+        //#endif
         "GrassBlockAnyFlowerMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
@@ -372,6 +380,9 @@
         //$$ "DialogWarningServerCommonPacketListenerMixin",
         //$$ "DialogWarningServerConfigurationPacketListenerMixin"
         //#endif
+        //#if MC == 26.4
+        //$$ ,"ServerPlayerSpectatorTeleportMixin"
+        //#endif
         // 2026-12-05T20:55+08:00 重构：26.3 从同一个双参数 send 入口发出登录和重生包
         //#if MC == 1.20.1 || MC >= 1.21.1 && MC <= 1.21.5 || MC == 26.3
         ,"ClientDimensionIdPacketMixin"
@@ -394,7 +405,7 @@
         //#endif
     ],
     "client": [
-        //#if MC >= 1.21.1 && MC <= 26.3
+        //#if MC >= 1.21.1 && MC <= 26.4
         "PossessionIntegratedServerMixin",
         //#endif
         //#if MC >= 1.20.5

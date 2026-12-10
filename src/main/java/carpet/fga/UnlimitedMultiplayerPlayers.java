@@ -1,4 +1,4 @@
-//#if MC >= 1.21 && MC <= 26.3
+//#if MC >= 1.21 && MC <= 26.4
 package carpet.fga;
 
 import carpet.CarpetServer;

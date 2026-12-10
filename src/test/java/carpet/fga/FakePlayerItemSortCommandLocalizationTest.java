@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga;
 
 import org.junit.jupiter.api.Test;
@@ -131,3 +132,4 @@ final class FakePlayerItemSortCommandLocalizationTest {
         }
     }
 }
+//#endif

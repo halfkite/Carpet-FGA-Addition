@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 //#if MC >= 1.21.8
@@ -36,3 +37,4 @@ public abstract class PrimedTntBodyOwnerMixin {
         //#endif
     }
 }
+//#endif

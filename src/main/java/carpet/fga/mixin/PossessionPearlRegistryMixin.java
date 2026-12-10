@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 //#if MC >= 1.21.3 && MC <= 26.3
@@ -20,4 +21,5 @@ package carpet.fga.mixin;
 //$$         return owner == body ? original : owner.getEnderPearls();
 //$$     }
 //$$ }
+//#endif
 //#endif

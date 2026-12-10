@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.smoke;
 
 import carpet.CarpetSettings;
@@ -181,3 +182,4 @@ public final class PossessionOwnerProbe implements ModInitializer {
         if (!ok) throw new AssertionError(message);
     }
 }
+//#endif

@@ -8,7 +8,13 @@ import carpet.utils.CommandHelper;
 //#endif
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+//#if MC >= 26.4
+//$$ import net.minecraft.commands.arguments.StringArgument;
+//$$ import static net.minecraft.commands.arguments.StringArgument.getString;
+//#else
 import com.mojang.brigadier.arguments.StringArgumentType;
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+//#endif
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -30,8 +36,8 @@ public final class RangePlayerCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("player")
-                .requires(source -> {
-                    //#if MC >= 1.21 && MC <= 26.3
+                .requires(FGACompat.commandRequirement(source -> {
+                    //#if MC >= 1.21 && MC <= 26.4
                     if (PlayerPossessionManager.isParticipant(source.getPlayer())) return true;
                     //#endif
                     return
@@ -41,12 +47,16 @@ public final class RangePlayerCommand {
                             //$$ SettingsManager.canUseCommand(source, CarpetSettings.commandPlayer)
                             //#endif
                             ;
-                })
+                }))
+                //#if MC >= 26.4
+                //$$ .then(Commands.argument("player", StringArgument.word())
+                //#else
                 .then(Commands.argument("player", StringArgumentType.word())
+                //#endif
                         //#if MC == 26.3
                         //$$ .then(FakePlayerRejoinCommand.node())
                         //#endif
-                        //#if MC >= 1.21 && MC <= 26.3
+                        //#if MC >= 1.21 && MC <= 26.4
                         .then(PlayerPossessionCommand.node())
                         //#endif
                         .then(Commands.literal("stop").executes(RangePlayerCommand::stop))
@@ -72,8 +82,14 @@ public final class RangePlayerCommand {
                                 .then(Commands.literal("to")
                                         .then(Commands.argument("to", BlockPosArgument.blockPos())
                                                 .executes(context -> start(context, mode, continuous, Options.defaults(defaultReach(context))))
+                                                //#if MC >= 26.4
+                                                //$$ .then(Commands.argument("options", StringArgument.greedyString())
+                                                //$$         .suggests(net.minecraft.commands.suggestions.SuggestionProviders.serverOnly(
+                                                //$$                 (server, context, builder) -> suggestOptions(context, builder)))
+                                                //#else
                                                 .then(Commands.argument("options", StringArgumentType.greedyString())
                                                         .suggests(RangePlayerCommand::suggestOptions)
+                                                //#endif
                                                         .executes(context -> start(context, mode, continuous,
                                                                 parseOptions(context, defaultReach(context))))))));
     }
@@ -125,7 +141,7 @@ public final class RangePlayerCommand {
 
     private static Options parseOptions(CommandContext<CommandSourceStack> context, double defaultReach)
             throws CommandSyntaxException {
-        String[] tokens = StringArgumentType.getString(context, "options").trim().split("\\s+");
+        String[] tokens = getString(context, "options").trim().split("\\s+");
         boolean pathfinding = false;
         boolean airPlace = false;
         boolean ignoreObstruction = false;
@@ -188,9 +204,9 @@ public final class RangePlayerCommand {
                 interactSpeed);
     }
 
-    private static CompletableFuture<Suggestions> suggestOptions(CommandContext<CommandSourceStack> context,
+    private static CompletableFuture<Suggestions> suggestOptions(CommandContext<?> context,
                                                                    SuggestionsBuilder builder) {
-        String input = StringArgumentType.getString(context, "options").toLowerCase(Locale.ROOT);
+        String input = getString(context, "options").toLowerCase(Locale.ROOT);
         String[] tokens = input.trim().isEmpty() ? new String[0] : input.trim().split("\\s+");
         Set<String> used = new HashSet<>(Set.of());
         for (String token : tokens) {
@@ -258,7 +274,7 @@ public final class RangePlayerCommand {
             context.getSource().sendFailure(FGACompat.literal("只能控制在线玩家"));
             return 0;
         }
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         if (PlayerPossessionManager.isParticipant(player)) {
             context.getSource().sendFailure(PlayerPossessionManager.text(context.getSource().getPlayer(), "busy"));
             return 0;
@@ -274,6 +290,6 @@ public final class RangePlayerCommand {
 
     private static ServerPlayer getPlayer(CommandContext<CommandSourceStack> context) {
         return context.getSource().getServer().getPlayerList()
-                .getPlayerByName(StringArgumentType.getString(context, "player"));
+                .getPlayerByName(getString(context, "player"));
     }
 }

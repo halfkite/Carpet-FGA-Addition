@@ -1,3 +1,4 @@
+//#if MC <= 26.3
 package carpet.fga.mixin;
 
 //#if MC >= 1.21.10 && MC <= 26.3
@@ -26,4 +27,5 @@ package carpet.fga.mixin;
 //$$         return actor instanceof Player player ? PossessionOwners.counterpart(player) : actor;
 //$$     }
 //$$ }
+//#endif
 //#endif

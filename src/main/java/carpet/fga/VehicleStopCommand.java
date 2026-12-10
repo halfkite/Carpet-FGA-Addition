@@ -1,7 +1,13 @@
 package carpet.fga;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
+//#if MC >= 26.4
+//$$ import static net.minecraft.commands.arguments.BooleanArgument.bool;
+//$$ import static net.minecraft.commands.arguments.BooleanArgument.getBool;
+//#else
+import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
+import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
+//#endif
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
@@ -23,13 +29,19 @@ public final class VehicleStopCommand {
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> root() {
         return Commands.literal("vehicleStop")
-                .requires(source -> source.getEntity() instanceof ServerPlayer || FGACompat.hasPermission(source, 2))
+                .requires(FGACompat.commandRequirement(source -> source.getEntity() instanceof ServerPlayer
+                        || FGACompat.hasPermission(source, 2)))
                 .executes(VehicleStopCommand::help)
                 .then(Commands.literal("help").executes(VehicleStopCommand::help))
                 .then(Commands.literal("status").executes(context -> status(context, self(context))))
                 .then(selfSet())
                 .then(Commands.literal("reset").executes(context -> reset(context, self(context))))
-                .then(Commands.literal("player").requires(source -> FGACompat.hasPermission(source, 2))
+                .then(Commands.literal("player")
+                        //#if MC >= 26.4
+                        //$$ .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        //#else
+                        .requires(source -> FGACompat.hasPermission(source, 2))
+                        //#endif
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.literal("status")
                                         .executes(context -> status(context, selected(context))))
@@ -55,9 +67,9 @@ public final class VehicleStopCommand {
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> setting(
             String name, VehicleStopConfig.Target target, boolean selected) {
         return Commands.literal(name)
-                .then(Commands.argument("enabled", BoolArgumentType.bool())
+                .then(Commands.argument("enabled", bool())
                         .executes(context -> set(context, selected ? selected(context) : self(context), target,
-                                BoolArgumentType.getBool(context, "enabled"))));
+                                getBool(context, "enabled"))));
     }
 
     private static int set(CommandContext<CommandSourceStack> context, ServerPlayer player,

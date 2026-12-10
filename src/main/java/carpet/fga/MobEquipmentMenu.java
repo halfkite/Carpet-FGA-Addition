@@ -88,7 +88,11 @@ public final class MobEquipmentMenu extends ChestMenu {
 
     private static final class UnavailableSlot extends Slot {
         private UnavailableSlot(Container container, int index, int x, int y) {
+            //#if MC >= 26.4
+            //$$ super(container, index, x, y, Section.CONTAINER);
+            //#else
             super(container, index, x, y);
+            //#endif
         }
 
         @Override
@@ -111,7 +115,11 @@ public final class MobEquipmentMenu extends ChestMenu {
 
     private static final class BackpackSlot extends Slot {
         private BackpackSlot(Container container, int index, int x, int y) {
+            //#if MC >= 26.4
+            //$$ super(container, index, x, y, Section.CONTAINER);
+            //#else
             super(container, index, x, y);
+            //#endif
         }
 
         @Override
