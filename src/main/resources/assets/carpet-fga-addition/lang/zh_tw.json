@@ -1,4 +1,7 @@
 {
+    "carpet.rule.fakePlayerDropEnhancement.name": "假人丟棄物品增強",
+    "carpet.rule.fakePlayerDropEnhancement.desc": "擴充 /player 的 drop 和 dropStack，支援物品述詞、界伏盒狀態以及持續或間隔丟棄",
+    "fga.fakePlayerDropEnhancement.unavailable": "目標必須存活，且未處於旁觀模式或奪舍狀態",
     "carpet.rule.silentAutoEat.desc": "允許相容客戶端直接消耗自身背包食物，保留飢餓、飽和度、食用效果及餘留物，無食用動畫、聲音和粒子，預設關閉",
     "carpet.rule.silentAutoEat.name": "靜默自動進食",
     "carpet.rule.abnormalDisconnectNotice.name": "異常退出提示",

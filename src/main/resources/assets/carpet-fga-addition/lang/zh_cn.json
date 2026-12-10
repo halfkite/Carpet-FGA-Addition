@@ -1,4 +1,7 @@
 {
+    "carpet.rule.fakePlayerDropEnhancement.name": "假人丢弃物品增强",
+    "carpet.rule.fakePlayerDropEnhancement.desc": "扩展 /player 的 drop 和 dropStack，支持物品谓词、潜影盒状态以及持续或间隔丢弃",
+    "fga.fakePlayerDropEnhancement.unavailable": "目标必须存活，且未处于旁观模式或夺舍状态",
     "carpet.rule.abnormalDisconnectNotice.name": "异常退出提示",
     "carpet.rule.abnormalDisconnectNotice.desc": "检测真实玩家超时或连接错误，true 输出公屏，console 仅输出控制台，false 关闭额外提示，不把普通断流判断为异常",
     "carpet.rule.vehicleJump.name": "载具跳跃",

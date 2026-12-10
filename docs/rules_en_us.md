@@ -6,6 +6,15 @@ All rules are managed with `/carpet <rule> <value>`. Unless stated otherwise, ru
 
 Tip: use `Ctrl+F` to quickly find a rule
 
+### fakePlayerDropEnhancement
+
+Extends `/player` drop and dropStack with item IDs, tags, vanilla component predicates and shulker box states for single, continuous or interval actions
+
+- Default: `false`
+- Options: `false`, `true`
+- Categories: FGA, FEATURE
+- Supported versions: Minecraft 26.3
+
 ### silentAutoEat
 
 Allows halfmasa clients to request immediate consumption of inventory food on the server, preserving vanilla hunger, saturation, food effects and use remainders without use animations, eating sounds or food particles<br>

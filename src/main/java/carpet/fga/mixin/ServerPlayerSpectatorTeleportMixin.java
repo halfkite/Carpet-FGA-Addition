@@ -11,6 +11,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerSpectatorTeleportMixin {
+    //#if MC == 26.3
+    //$$ @Inject(method = "setGameMode", at = @At("RETURN"))
+    //$$ private void fga$cancelFilteredDropsOnSpectator(GameType gameType, CallbackInfoReturnable<Boolean> cir) {
+    //$$     if (gameType == GameType.SPECTATOR && Boolean.TRUE.equals(cir.getReturnValue())) {
+    //$$         carpet.fga.drop.FakePlayerDropCommand.cancel((ServerPlayer) (Object) this);
+    //$$     }
+    //$$ }
+    //#endif
+
     @Inject(
             method = "setGameMode",
             at = @At("RETURN"),

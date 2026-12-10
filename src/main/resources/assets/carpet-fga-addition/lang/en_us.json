@@ -1,4 +1,6 @@
 {
+    "carpet.rule.fakePlayerDropEnhancement.desc": "Extends /player drop and dropStack with item predicates, shulker box states and repeating actions",
+    "fga.fakePlayerDropEnhancement.unavailable": "Target must be alive, outside spectator mode and uninvolved in possession",
     "carpet.rule.abnormalDisconnectNotice.desc": "Announces identifiable real-player timeouts or connection errors; true broadcasts to chat, console logs only, false disables extra notices; ordinary EOF is not classified as abnormal",
     "carpet.rule.vehicleJump.desc": "The first player passenger can jump with a boat or rideable minecart; requires ground or the water surface for boats, ground or rails for carts, with a cooldown and no midair jumps",
     "carpet.rule.doubleBarrelCapacity.desc": "Snapshots 54-slot barrel capacity on server startup; enabling and disabling require restart and carpet setDefault; active TIS largeBarrel owns expansion; disabled barrels with overflow stay at 54 slots for the current load lifetime; emptied overflow returns to 27 slots after restart or chunk reload",

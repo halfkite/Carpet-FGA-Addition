@@ -2,6 +2,18 @@
 
 > 文档版本：`1.6.2`
 
+## 筛选丢弃物品（26.3）
+
+开启 `fakePlayerDropEnhancement` 后可用。控制权限沿用 Carpet `commandPlayer` 和 FGA 的夺舍保护，服务端安装 FGA 即可。
+
+```text
+/player <目标> drop|dropStack [once|continuous|interval <刻数>] item <物品谓词> [empty|filled|full]
+```
+
+例如 `/player bot dropStack interval 20 item #minecraft:shulker_boxes full`。`drop` 每次丢一个，`dropStack` 每次丢整组。主手优先，其次是主背包和副手。单次动作只尝试一次，持续和间隔动作缺货时等待补货。可以用 `/player <目标> stop` 停止动作。
+
+潜影盒状态用 `empty`（空盒）、`filled`（非空，含满盒）或 `full`（27 个槽各自达到物品堆叠上限）筛选。带未解析战利品表的盒子不匹配这三种状态。
+
 ## 旁观者跨维度传送
 
 `/carpet spectatorFreeTeleport true` 保持旁观者自身传送行为；设置为 `full` 后，所有游戏模式的玩家都可使用完整 `/tp` 与 `/teleport` 命令，包括传送其他玩家或实体和跨维传送。`full` 仅对这两个命令覆盖 TIS 与 AMS 权限拦截；服务端安装 FGA 即可，客户端无需安装

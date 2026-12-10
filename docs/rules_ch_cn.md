@@ -6,6 +6,15 @@
 
 提示：可以使用 `Ctrl+F` 快速查找自己想要的规则
 
+### 假人丢弃物品增强（fakePlayerDropEnhancement）
+
+扩展 `/player` 的 `drop` 和 `dropStack`，支持按物品 ID、标签、原版组件条件和潜影盒状态丢弃，支持单次、持续与间隔动作
+
+- 默认值：`false`
+- 可选值：`false`、`true`
+- 分类：FGA、FEATURE
+- 适配版本：Minecraft 26.3
+
 ### 静默自动进食(silentAutoEat)
 
 允许 halfmasa 客户端请求服务端直接消耗背包中的食物，按原版流程恢复饥饿值和饱和度、应用食物效果并保留碗瓶等余留物，不播放使用动画、进食声音或食物粒子<br>

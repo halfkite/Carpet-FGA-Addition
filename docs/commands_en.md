@@ -2,6 +2,18 @@
 
 > Documentation version: `1.6.2`
 
+## Filtered item dropping (26.3)
+
+Enable `fakePlayerDropEnhancement` on the server. Carpet's `commandPlayer` permissions and FGA's possession checks apply. Clients can use vanilla commands and suggestions.
+
+```text
+/player <target> drop|dropStack [once|continuous|interval <ticks>] item <item predicate> [empty|filled|full]
+```
+
+For example, `/player bot dropStack interval 20 item #minecraft:shulker_boxes full`. Each `drop` execution drops one item and each `dropStack` execution drops the matching stack. The order is main hand, main inventory, then offhand. A single action tries once. Repeating actions wait for matching inventory. Use `/player <target> stop` to stop the action.
+
+For shulker boxes, `empty` selects empty boxes, `filled` selects any nonempty box, and `full` requires all 27 slots at their respective stack limits. Boxes with unresolved loot tables match none of these three states.
+
 ## Spectator cross-dimension teleport
 
 `/carpet spectatorFreeTeleport true` keeps spectator self-teleport behavior. Setting the rule to `full` lets players in every game mode use complete `/tp` and `/teleport` commands, including teleporting other players or entities and cross-dimension travel. `full` bypasses TIS and AMS permission wrappers only for these two commands; only the server needs FGA

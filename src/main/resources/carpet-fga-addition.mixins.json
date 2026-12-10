@@ -89,6 +89,11 @@
         //#if MC >= 1.20
         "PlayerCommandMixin",
         //#endif
+        //#if MC == 26.3
+        //$$ "FakePlayerDropCommandMixin",
+        //$$ "FakePlayerDropActionMixin",
+        //$$ "FakePlayerDropPackMixin",
+        //#endif
         "LivingEntityMixin",
         "MobMixin",
         "MobBackpackMixin",

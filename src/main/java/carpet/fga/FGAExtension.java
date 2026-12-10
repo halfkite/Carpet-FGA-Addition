@@ -46,6 +46,13 @@ public class FGAExtension implements CarpetExtension {
         //#if MC == 26.3
         registerFakePlayerItemSortRuleObserver();
         //#endif
+        //#if MC == 26.3
+        //$$ net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+        //$$     if (entity instanceof net.minecraft.server.level.ServerPlayer player) {
+        //$$         carpet.fga.drop.FakePlayerDropCommand.cancel(player);
+        //$$     }
+        //$$ });
+        //#endif
         //#if MC >= 1.21 && MC <= 26.3
         registerCommandTreeJoinRefresh();
         //#endif
@@ -350,6 +357,9 @@ public class FGAExtension implements CarpetExtension {
         //#if MC == 26.3
         //$$ PlayerSortInventoryApi.disconnect(player);
         //#endif
+        //#if MC == 26.3
+        //$$ carpet.fga.drop.FakePlayerDropCommand.cancel(player);
+        //#endif
         FGAModDetector.remove(player);
         //#if MC >= 1.20.1
         StackLimitClientRequirement.onPlayerLoggedOut(player);
@@ -423,6 +433,9 @@ public class FGAExtension implements CarpetExtension {
         //#if MC >= 1.19
         carpet.api.settings.SettingsManager.registerGlobalRuleObserver((source, rule, userInput) -> {
             if (!"droppedItemStackLimit".equals(rule.name())
+                    //#if MC == 26.3
+                    //$$ && !"fakePlayerDropEnhancement".equals(rule.name())
+                    //#endif
                     //#if MC >= 1.21.1 && MC <= 26.3
                     && !"enhancedFakePlayerRejoin".equals(rule.name())
                     //#endif
@@ -474,6 +487,11 @@ public class FGAExtension implements CarpetExtension {
                 if ("piglinBarterItemExclusions".equals(rule.name())) {
                     PiglinBarterCustomizationManager.onRuleChanged(server);
                 }
+                //#endif
+                //#if MC == 26.3
+                //$$ if ("fakePlayerDropEnhancement".equals(rule.name()) && !Boolean.TRUE.equals(rule.value())) {
+                //$$     server.getPlayerList().getPlayers().forEach(carpet.fga.drop.FakePlayerDropCommand::cancel);
+                //$$ }
                 //#endif
                 refreshCommandTree(server);
             }
