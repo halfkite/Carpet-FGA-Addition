@@ -11,6 +11,7 @@ import net.minecraft.core.component.DataComponents;
 //#endif
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -106,10 +107,10 @@ final class QuickCraftCrossBoxSortTest {
     void inventoryScopeSkipsProtectedBoxesAndUsesPlayerSlotOrder() {
         var inventory = new SimpleContainer(36);
         var chest = new SimpleContainer(54);
-        var first = new Slot(inventory, 0, 0, 0);
-        var protectedSlot = new Slot(inventory, 9, 0, 0);
-        var last = new Slot(inventory, 35, 0, 0);
-        var menuSlots = List.of(new Slot(chest, 0, 0, 0), last, protectedSlot, first);
+        var first = slot(inventory, 0);
+        var protectedSlot = slot(inventory, 9);
+        var last = slot(inventory, 35);
+        var menuSlots = List.of(slot(chest, 0), last, protectedSlot, first);
 
         first.set(box(new ItemStack(Items.STONE, 1)));
         last.set(box(new ItemStack(Items.STONE, 2)));
@@ -126,6 +127,14 @@ final class QuickCraftCrossBoxSortTest {
         }
         assertEquals(3, first.getItem().get(DataComponents.CONTAINER).copyOne().getCount());
         assertTrue(ItemStack.matches(protectedBox, protectedSlot.getItem()));
+    }
+
+    private static Slot slot(Container inventory, int index) {
+        //#if MC >= 26.4
+        //$$ return new Slot(inventory, index, 0, 0, Slot.Section.CONTAINER);
+        //#else
+        return new Slot(inventory, index, 0, 0);
+        //#endif
     }
 
     @Test
