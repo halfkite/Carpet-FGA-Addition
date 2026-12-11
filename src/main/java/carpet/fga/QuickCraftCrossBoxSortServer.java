@@ -31,10 +31,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 
 import carpet.fga.QuickCraftCrossBoxSortPayloads.ContainerRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.InventoryRequest;
+import carpet.fga.QuickCraftCrossBoxSortPayloads.ProtectedInventoryRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
 
@@ -45,6 +47,7 @@ final class QuickCraftCrossBoxSortServer {
     private static boolean receiverRegistered;
     private static boolean containerReceiverRegistered;
     private static boolean inventoryReceiverRegistered;
+    private static boolean protectedInventoryReceiverRegistered;
 
     private QuickCraftCrossBoxSortServer() {
     }
@@ -59,11 +62,13 @@ final class QuickCraftCrossBoxSortServer {
         //$$ PayloadTypeRegistry.serverboundPlay().register(Request.TYPE, Request.CODEC);
         //$$ PayloadTypeRegistry.serverboundPlay().register(ContainerRequest.TYPE, ContainerRequest.CODEC);
         //$$ PayloadTypeRegistry.serverboundPlay().register(InventoryRequest.TYPE, InventoryRequest.CODEC);
+        //$$ PayloadTypeRegistry.serverboundPlay().register(ProtectedInventoryRequest.TYPE, ProtectedInventoryRequest.CODEC);
         //$$ PayloadTypeRegistry.clientboundPlay().register(Result.TYPE, Result.CODEC);
         //#else
         PayloadTypeRegistry.playC2S().register(Request.TYPE, Request.CODEC);
         PayloadTypeRegistry.playC2S().register(ContainerRequest.TYPE, ContainerRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(InventoryRequest.TYPE, InventoryRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(ProtectedInventoryRequest.TYPE, ProtectedInventoryRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(Result.TYPE, Result.CODEC);
         //#endif
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LAST_REQUEST.remove(handler.player.getUUID()));
@@ -92,6 +97,11 @@ final class QuickCraftCrossBoxSortServer {
                         InventoryRequest.TYPE, QuickCraftCrossBoxSortServer::receiveInventory
                 );
             }
+            if (!protectedInventoryReceiverRegistered) {
+                protectedInventoryReceiverRegistered = ServerPlayNetworking.registerGlobalReceiver(
+                        ProtectedInventoryRequest.TYPE, QuickCraftCrossBoxSortServer::receiveProtectedInventory
+                );
+            }
         } else {
             if (receiverRegistered) {
                 ServerPlayNetworking.unregisterGlobalReceiver(Request.TYPE.id());
@@ -104,6 +114,10 @@ final class QuickCraftCrossBoxSortServer {
             if (inventoryReceiverRegistered) {
                 ServerPlayNetworking.unregisterGlobalReceiver(InventoryRequest.TYPE.id());
                 inventoryReceiverRegistered = false;
+            }
+            if (protectedInventoryReceiverRegistered) {
+                ServerPlayNetworking.unregisterGlobalReceiver(ProtectedInventoryRequest.TYPE.id());
+                protectedInventoryReceiverRegistered = false;
             }
             LAST_REQUEST.clear();
         }
@@ -144,18 +158,27 @@ final class QuickCraftCrossBoxSortServer {
     private static void receiveInventory(InventoryRequest request, ServerPlayNetworking.Context context) {
         ServerPlayer player = context.player();
         if (ServerPlayNetworking.canSend(player, Result.TYPE)) {
-            ServerPlayNetworking.send(player, processInventory(player, request.selection()));
+            ServerPlayNetworking.send(player, processInventory(player, request.selection(), List.of()));
         }
     }
 
-    private static Result processInventory(ServerPlayer player, ContainerRequest request) {
+    private static void receiveProtectedInventory(ProtectedInventoryRequest request, ServerPlayNetworking.Context context) {
+        ServerPlayer player = context.player();
+        if (ServerPlayNetworking.canSend(player, Result.TYPE)) {
+            ServerPlayNetworking.send(player, processInventory(player, request.selection(), request.lockedCells()));
+        }
+    }
+
+    private static Result processInventory(ServerPlayer player, ContainerRequest request, List<Integer> lockedCells) {
         var menu = player.containerMenu;
         if (!canSort(player) || menu.containerId != request.menuId() || !menu.stillValid(player)) {
             return Result.status(Result.MISMATCH);
         }
         long selected = request.slots();
         int size = QuickCraftCrossBoxSortPayloads.INVENTORY_SIZE;
-        if (selected == 0 || selected >>> size != 0) {
+        if (selected == 0 || selected >>> size != 0
+                || !lockedCells.isEmpty() && (lockedCells.size() != Long.bitCount(selected)
+                || lockedCells.stream().anyMatch(mask -> mask >>> QuickCraftCrossBoxSortPayloads.BOX_SIZE != 0))) {
             return Result.status(Result.INVALID);
         }
 
@@ -163,7 +186,9 @@ final class QuickCraftCrossBoxSortServer {
         if (slots.isEmpty()) {
             return Result.status(Result.MISMATCH);
         }
-        return sortSlots(player, menu, request, slots, FGASettings::effectiveInventoryStackLimit);
+        return sortSlots(player, menu, request, slots, FGASettings::effectiveInventoryStackLimit,
+                lockedCells.isEmpty() ? slot -> 0 : lockedCells::get
+        );
     }
 
     static List<Slot> selectedInventorySlots(List<Slot> menuSlots, Container inventory, long selected) {
@@ -224,12 +249,12 @@ final class QuickCraftCrossBoxSortServer {
             }
             slots.add(slot);
         }
-        return sortSlots(player, menu, request, slots, FGASettings::effectiveContainerStackLimit);
+        return sortSlots(player, menu, request, slots, FGASettings::effectiveContainerStackLimit, slot -> 0);
     }
 
     private static Result sortSlots(
             ServerPlayer player, AbstractContainerMenu menu, ContainerRequest request, List<Slot> slots,
-            ToIntFunction<ItemStack> stackLimit
+            ToIntFunction<ItemStack> stackLimit, IntUnaryOperator lockedCells
     ) {
         if (!takeRequest(player)) {
             return Result.status(Result.BUSY);
@@ -249,7 +274,7 @@ final class QuickCraftCrossBoxSortServer {
         }
         Result result;
         try {
-            result = QuickCraftCrossBoxSort.apply(snapshot, request.targets(), stackLimit);
+            result = QuickCraftCrossBoxSort.apply(snapshot, request.targets(), stackLimit, lockedCells);
         } catch (RuntimeException exception) {
             LOGGER.warn("Could not validate QuickCraft menu cross-box sort", exception);
             return Result.status(Result.INVALID);

@@ -27,6 +27,7 @@ import java.util.List;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.ContainerRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Contribution;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.InventoryRequest;
+import carpet.fga.QuickCraftCrossBoxSortPayloads.ProtectedInventoryRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Target;
@@ -202,6 +203,64 @@ final class QuickCraftCrossBoxSortTest {
         assertEquals(Result.MISMATCH, QuickCraftCrossBoxSort.apply(inventory, layout).status());
         assertTrue(ItemStack.matches(extended, inventory.get(0)));
         assertEquals(1, inventory.get(1).get(DataComponents.CONTAINER).copyOne().getCount());
+    }
+
+    @Test
+    void protectedInventoryPacketCarriesDenseCellMasks() {
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            var selection = new ContainerRequest(8, 42, (1L << 35) | 1L, List.of(target(1, -1)));
+            var request = new ProtectedInventoryRequest(selection, List.of(1 << 26, 0));
+
+            ContainerRequest.CODEC.encode(buffer, selection);
+            buffer.writeVarInt(1 << 26).writeVarInt(0);
+            assertEquals(request, ProtectedInventoryRequest.CODEC.decode(buffer));
+            assertEquals(0, buffer.readableBytes());
+
+            ProtectedInventoryRequest.CODEC.encode(buffer, request);
+            assertEquals(selection, ContainerRequest.CODEC.decode(buffer));
+            assertEquals(1 << 26, buffer.readVarInt());
+            assertEquals(0, buffer.readVarInt());
+            assertEquals(0, buffer.readableBytes());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void movesOnlyUnlockedContentsAndPreservesBothKindsOfLockedCells() {
+        var inventory = new ArrayList<>(List.of(
+                box(new ItemStack(Items.STONE, 3), new ItemStack(Items.STONE, 7)),
+                box(new ItemStack(Items.STONE, 4))
+        ));
+        var cells = new ArrayList<List<Contribution>>(Collections.nCopies(27, List.of()));
+        cells.set(1, List.of(new Contribution(1, 7), new Contribution(27, 4)));
+        var targets = List.of(new Target(0, -1, cells), target(1, -1));
+
+        assertEquals(Result.OK, QuickCraftCrossBoxSort.apply(
+                inventory, targets, ItemStack::getMaxStackSize, slot -> slot == 0 ? 5 : 0
+        ).status());
+
+        var stored = NonNullList.withSize(27, ItemStack.EMPTY);
+        inventory.getFirst().get(DataComponents.CONTAINER).copyInto(stored);
+        assertEquals(3, stored.get(0).getCount());
+        assertEquals(11, stored.get(1).getCount());
+        assertTrue(stored.get(2).isEmpty());
+    }
+
+    @Test
+    void rejectsPlansThatTakeFromOrWriteIntoLockedCells() {
+        ItemStack original = box(new ItemStack(Items.STONE, 3), new ItemStack(Items.DIRT, 7));
+        var inventory = new ArrayList<>(List.of(original.copy()));
+        var takesFromLocked = new ArrayList<List<Contribution>>(Collections.nCopies(27, List.of()));
+        takesFromLocked.set(1, List.of(new Contribution(0, 3)));
+        assertEquals(Result.MISMATCH, QuickCraftCrossBoxSort.apply(
+                inventory, List.of(new Target(0, -1, takesFromLocked)), ItemStack::getMaxStackSize, slot -> 1
+        ).status());
+        assertEquals(Result.INVALID, QuickCraftCrossBoxSort.apply(
+                inventory, List.of(target(0, -1, new Contribution(1, 7))), ItemStack::getMaxStackSize, slot -> 1
+        ).status());
+        assertTrue(ItemStack.matches(original, inventory.getFirst()));
     }
 
     private static Target target(int slot, int splitFrom, Contribution... firstCell) {

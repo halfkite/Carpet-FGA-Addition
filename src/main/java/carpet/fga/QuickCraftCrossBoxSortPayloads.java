@@ -96,6 +96,34 @@ final class QuickCraftCrossBoxSortPayloads {
         }
     }
 
+    record ProtectedInventoryRequest(ContainerRequest selection, List<Integer> lockedCells) implements CustomPacketPayload {
+        //#if MC >= 1.21.11
+        //$$ static final Type<ProtectedInventoryRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath("serversort", "inventory_sort_v2"));
+        //#else
+        static final Type<ProtectedInventoryRequest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "inventory_sort_v2"));
+        //#endif
+        static final StreamCodec<FriendlyByteBuf, ProtectedInventoryRequest> CODEC = StreamCodec.of(
+                (buffer, request) -> {
+                    ContainerRequest.write(buffer, request.selection);
+                    request.lockedCells.forEach(buffer::writeVarInt);
+                },
+                buffer -> {
+                    var selection = ContainerRequest.read(buffer, INVENTORY_SIZE);
+                    int size = Long.bitCount(selection.slots());
+                    List<Integer> lockedCells = new ArrayList<>(size);
+                    for (int index = 0; index < size; index++) {
+                        lockedCells.add(buffer.readVarInt());
+                    }
+                    return new ProtectedInventoryRequest(selection, lockedCells);
+                }
+        );
+
+        @Override
+        public Type<ProtectedInventoryRequest> type() {
+            return TYPE;
+        }
+    }
+
     // 掩码中的置位按槽号从小到大组成整理区，布局使用整理区内的连续下标。
     private static void writeTargets(FriendlyByteBuf buffer, List<Target> targets) {
         buffer.writeVarInt(targets.size());
