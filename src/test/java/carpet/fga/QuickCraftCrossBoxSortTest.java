@@ -11,6 +11,8 @@ import net.minecraft.core.component.DataComponents;
 //#endif
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -23,6 +25,7 @@ import java.util.List;
 
 import carpet.fga.QuickCraftCrossBoxSortPayloads.ContainerRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Contribution;
+import carpet.fga.QuickCraftCrossBoxSortPayloads.InventoryRequest;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Request;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Result;
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Target;
@@ -79,6 +82,50 @@ final class QuickCraftCrossBoxSortTest {
         } finally {
             buffer.release();
         }
+    }
+
+    @Test
+    void inventoryPacketKeepsItsScopeAndDenseLayout() {
+        var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
+        try {
+            long slots = (1L << 35) | 1L;
+            buffer.writeVarInt(13).writeVarInt(42).writeLong(slots);
+            Request.CODEC.encode(buffer, new Request(List.of(target(1, -1, new Contribution(0, 12)))));
+
+            var expected = new InventoryRequest(new ContainerRequest(
+                    13, 42, slots, List.of(target(1, -1, new Contribution(0, 12)))
+            ));
+            assertEquals(expected, InventoryRequest.CODEC.decode(buffer));
+            assertEquals(0, buffer.readableBytes());
+        } finally {
+            buffer.release();
+        }
+    }
+
+    @Test
+    void inventoryScopeSkipsProtectedBoxesAndUsesPlayerSlotOrder() {
+        var inventory = new SimpleContainer(36);
+        var chest = new SimpleContainer(54);
+        var first = new Slot(inventory, 0, 0, 0);
+        var protectedSlot = new Slot(inventory, 9, 0, 0);
+        var last = new Slot(inventory, 35, 0, 0);
+        var menuSlots = List.of(new Slot(chest, 0, 0, 0), last, protectedSlot, first);
+
+        first.set(box(new ItemStack(Items.STONE, 1)));
+        last.set(box(new ItemStack(Items.STONE, 2)));
+        ItemStack protectedBox = box(new ItemStack(Items.STONE, 3));
+        protectedSlot.set(protectedBox.copy());
+
+        var slots = QuickCraftCrossBoxSortServer.selectedInventorySlots(menuSlots, inventory, (1L << 35) | 1L);
+        assertEquals(List.of(first, last), slots);
+        var snapshot = new ArrayList<>(slots.stream().map(slot -> slot.getItem().copy()).toList());
+        var layout = List.of(target(0, -1, new Contribution(0, 1), new Contribution(27, 2)), target(1, -1));
+        assertEquals(Result.OK, QuickCraftCrossBoxSort.apply(snapshot, layout, ItemStack::getMaxStackSize).status());
+        for (int index = 0; index < slots.size(); index++) {
+            slots.get(index).set(snapshot.get(index));
+        }
+        assertEquals(3, first.getItem().get(DataComponents.CONTAINER).copyOne().getCount());
+        assertTrue(ItemStack.matches(protectedBox, protectedSlot.getItem()));
     }
 
     @Test
