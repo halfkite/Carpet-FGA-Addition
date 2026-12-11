@@ -56,17 +56,70 @@ final class QuickCraftCrossBoxSortPayloads {
         //#else
         static final Type<ContainerRequest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "container_sort_v1"));
         //#endif
-        static final StreamCodec<FriendlyByteBuf, ContainerRequest> CODEC = StreamCodec.of((buffer, request) -> {
+        static final StreamCodec<FriendlyByteBuf, ContainerRequest> CODEC = StreamCodec.of(
+                ContainerRequest::write, buffer -> read(buffer, MAX_CONTAINER_SIZE)
+        );
+
+        private static void write(FriendlyByteBuf buffer, ContainerRequest request) {
             buffer.writeVarInt(request.menuId);
             buffer.writeVarInt(request.stateId);
             buffer.writeLong(request.slots);
             writeTargets(buffer, request.targets);
-        }, buffer -> new ContainerRequest(
-                buffer.readVarInt(), buffer.readVarInt(), buffer.readLong(), readTargets(buffer, MAX_CONTAINER_SIZE)
-        ));
+        }
+
+        private static ContainerRequest read(FriendlyByteBuf buffer, int maxBoxes) {
+            return new ContainerRequest(
+                    buffer.readVarInt(), buffer.readVarInt(), buffer.readLong(), readTargets(buffer, maxBoxes)
+            );
+        }
 
         @Override
         public Type<ContainerRequest> type() {
+            return TYPE;
+        }
+    }
+
+    record InventoryRequest(ContainerRequest selection) implements CustomPacketPayload {
+        //#if MC >= 1.21.11
+        //$$ static final Type<InventoryRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath("serversort", "inventory_sort_v1"));
+        //#else
+        static final Type<InventoryRequest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "inventory_sort_v1"));
+        //#endif
+        static final StreamCodec<FriendlyByteBuf, InventoryRequest> CODEC = StreamCodec.of(
+                (buffer, request) -> ContainerRequest.write(buffer, request.selection),
+                buffer -> new InventoryRequest(ContainerRequest.read(buffer, INVENTORY_SIZE))
+        );
+
+        @Override
+        public Type<InventoryRequest> type() {
+            return TYPE;
+        }
+    }
+
+    record ProtectedInventoryRequest(ContainerRequest selection, List<Integer> lockedCells) implements CustomPacketPayload {
+        //#if MC >= 1.21.11
+        //$$ static final Type<ProtectedInventoryRequest> TYPE = new Type<>(Identifier.fromNamespaceAndPath("serversort", "inventory_sort_v2"));
+        //#else
+        static final Type<ProtectedInventoryRequest> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("serversort", "inventory_sort_v2"));
+        //#endif
+        static final StreamCodec<FriendlyByteBuf, ProtectedInventoryRequest> CODEC = StreamCodec.of(
+                (buffer, request) -> {
+                    ContainerRequest.write(buffer, request.selection);
+                    request.lockedCells.forEach(buffer::writeVarInt);
+                },
+                buffer -> {
+                    var selection = ContainerRequest.read(buffer, INVENTORY_SIZE);
+                    int size = Long.bitCount(selection.slots());
+                    List<Integer> lockedCells = new ArrayList<>(size);
+                    for (int index = 0; index < size; index++) {
+                        lockedCells.add(buffer.readVarInt());
+                    }
+                    return new ProtectedInventoryRequest(selection, lockedCells);
+                }
+        );
+
+        @Override
+        public Type<ProtectedInventoryRequest> type() {
             return TYPE;
         }
     }

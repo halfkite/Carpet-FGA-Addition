@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 import java.util.function.ToIntFunction;
 
 import carpet.fga.QuickCraftCrossBoxSortPayloads.Contribution;
@@ -28,11 +29,18 @@ final class QuickCraftCrossBoxSort {
     }
 
     static Result apply(List<ItemStack> inventory, List<Target> targets, ToIntFunction<ItemStack> stackLimit) {
+        return apply(inventory, targets, stackLimit, slot -> 0);
+    }
+
+    static Result apply(
+            List<ItemStack> inventory, List<Target> targets, ToIntFunction<ItemStack> stackLimit,
+            IntUnaryOperator lockedCells
+    ) {
         int size = inventory.size();
         if (targets.isEmpty()) {
-            int repaired = normalizeEmptyBoxes(inventory);
+            int repaired = normalizeEmptyBoxes(inventory, lockedCells);
             if (repaired > 0) {
-                mergeEmptyBoxes(inventory, stackLimit);
+                mergeEmptyBoxes(inventory, stackLimit, lockedCells);
             }
             return new Result(Result.OK, 0, 0, repaired);
         }
@@ -40,7 +48,7 @@ final class QuickCraftCrossBoxSort {
         ItemStack[] sources = new ItemStack[size * BOX_SIZE];
         int[] remaining = new int[sources.length];
         boolean[] sortable = new boolean[size];
-        readSources(inventory, sources, remaining, sortable);
+        readSources(inventory, sources, remaining, sortable, lockedCells);
 
         boolean[] targeted = new boolean[size];
         int[] splits = new int[size];
@@ -62,7 +70,7 @@ final class QuickCraftCrossBoxSort {
                 }
             } else {
                 ItemStack spare = inventory.get(splitFrom);
-                if (!current.isEmpty() || !isEmptyBox(spare) || spare.getCount() <= 1
+                if (lockedCells.applyAsInt(splitFrom) != 0 || !current.isEmpty() || !isEmptyBox(spare) || spare.getCount() <= 1
                         || ++splits[splitFrom] > spare.getCount()) {
                     return Result.status(Result.MISMATCH);
                 }
@@ -70,7 +78,19 @@ final class QuickCraftCrossBoxSort {
 
             List<ItemStack> layout = new ArrayList<>(BOX_SIZE);
             boolean empty = true;
-            for (List<Contribution> cell : target.cells()) {
+            int mask = lockedCells.applyAsInt(slot);
+            var original = mask == 0 ? List.<ItemStack>of() : readCells(current);
+            for (int index = 0; index < BOX_SIZE; index++) {
+                List<Contribution> cell = target.cells().get(index);
+                if ((mask & (1 << index)) != 0) {
+                    if (!cell.isEmpty()) {
+                        return Result.status(Result.INVALID);
+                    }
+                    ItemStack stack = original.get(index);
+                    layout.add(stack);
+                    empty &= stack.isEmpty();
+                    continue;
+                }
                 ItemStack template = ItemStack.EMPTY;
                 int count = 0;
                 for (Contribution part : cell) {
@@ -137,12 +157,15 @@ final class QuickCraftCrossBoxSort {
             }
             box.set(DataComponents.CONTAINER, layouts.get(index));
         }
-        normalizeEmptyBoxes(inventory);
-        mergeEmptyBoxes(inventory, stackLimit);
+        normalizeEmptyBoxes(inventory, lockedCells);
+        mergeEmptyBoxes(inventory, stackLimit, lockedCells);
         return new Result(Result.OK, emptied, filled, moves);
     }
 
-    private static void readSources(List<ItemStack> inventory, ItemStack[] sources, int[] remaining, boolean[] sortable) {
+    private static void readSources(
+            List<ItemStack> inventory, ItemStack[] sources, int[] remaining, boolean[] sortable,
+            IntUnaryOperator lockedCells
+    ) {
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack box = inventory.get(slot);
             if (box.getCount() != 1 || !isOrdinaryBox(box)) {
@@ -153,21 +176,27 @@ final class QuickCraftCrossBoxSort {
                     || hasOverflow(contents)) {
                 continue;
             }
-            NonNullList<ItemStack> cells = NonNullList.withSize(BOX_SIZE, ItemStack.EMPTY);
-            contents.copyInto(cells);
+            List<ItemStack> cells = readCells(box);
             if (isFullSingleItemBox(cells)) {
                 continue;
             }
             sortable[slot] = true;
+            int mask = lockedCells.applyAsInt(slot);
             for (int cell = 0; cell < BOX_SIZE; cell++) {
                 ItemStack stack = cells.get(cell);
-                if (!stack.isEmpty()) {
+                if (!stack.isEmpty() && (mask & (1 << cell)) == 0) {
                     int source = slot * BOX_SIZE + cell;
                     sources[source] = stack;
                     remaining[source] = stack.getCount();
                 }
             }
         }
+    }
+
+    private static List<ItemStack> readCells(ItemStack box) {
+        var cells = NonNullList.withSize(BOX_SIZE, ItemStack.EMPTY);
+        box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(cells);
+        return cells;
     }
 
     private static boolean hasOverflow(ItemContainerContents contents) {
@@ -206,10 +235,12 @@ final class QuickCraftCrossBoxSort {
                 && !box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItems().iterator().hasNext();
     }
 
-    private static int normalizeEmptyBoxes(List<ItemStack> inventory) {
+    private static int normalizeEmptyBoxes(List<ItemStack> inventory, IntUnaryOperator lockedCells) {
         int repaired = 0;
-        for (ItemStack box : inventory) {
-            if (isEmptyBox(box) && !ItemContainerContents.EMPTY.equals(box.get(DataComponents.CONTAINER))) {
+        for (int slot = 0; slot < inventory.size(); slot++) {
+            ItemStack box = inventory.get(slot);
+            if (lockedCells.applyAsInt(slot) == 0 && isEmptyBox(box)
+                    && !ItemContainerContents.EMPTY.equals(box.get(DataComponents.CONTAINER))) {
                 box.set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
                 repaired++;
             }
@@ -217,16 +248,19 @@ final class QuickCraftCrossBoxSort {
         return repaired;
     }
 
-    private static void mergeEmptyBoxes(List<ItemStack> inventory, ToIntFunction<ItemStack> stackLimit) {
+    private static void mergeEmptyBoxes(
+            List<ItemStack> inventory, ToIntFunction<ItemStack> stackLimit, IntUnaryOperator lockedCells
+    ) {
         for (int slot = 0; slot < inventory.size(); slot++) {
             ItemStack box = inventory.get(slot);
-            if (!isEmptyBox(box)) {
+            if (lockedCells.applyAsInt(slot) != 0 || !isEmptyBox(box)) {
                 continue;
             }
             int limit = stackLimit.applyAsInt(box);
             for (int source = slot + 1; source < inventory.size() && box.getCount() < limit; source++) {
                 ItemStack spare = inventory.get(source);
-                if (isEmptyBox(spare) && ItemStack.isSameItemSameComponents(box, spare)) {
+                if (lockedCells.applyAsInt(source) == 0 && isEmptyBox(spare)
+                        && ItemStack.isSameItemSameComponents(box, spare)) {
                     int count = Math.min(limit - box.getCount(), spare.getCount());
                     box.grow(count);
                     spare.shrink(count);
