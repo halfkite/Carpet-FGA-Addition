@@ -13,7 +13,7 @@
 //$$     // 2026-12-05T22:41+08:00 重构：在原版构造器写入 final 字段前处理标题中的玩家头像
 //$$     @ModifyVariable(method = "<init>(ILnet/minecraft/world/inventory/MenuType;Lnet/minecraft/network/chat/Component;)V",
 //$$             at = @At("LOAD"), argsOnly = true, ordinal = 0)
-//$$     private static Component carpetFga$sanitizeUnicodePlayerProfiles(Component title) {
+//$$     private Component carpetFga$sanitizeUnicodePlayerProfiles(Component title) {
 //$$         return UnicodePlayerComponentSanitizer.sanitize(title);
 //$$     }
 //$$ }
