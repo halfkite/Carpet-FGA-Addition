@@ -96,26 +96,20 @@ public final class FullShulkerBoxCraftingManager {
     //#endif
 
     //#if MC >= 1.21
-    /**
-     * The remote client never receives Carpet rule values, so it uses a permissive preview and lets
-     * the server refuse a take it does not allow. The logical side must come from the level: a physical
-     * client process may also host an integrated server, which must still obey the server rule.
-     */
-    private static boolean ruleEnabled(Level level) {
-        return FullShulkerCraftingPolicy.ruleEnabled(
-                FGACompat.isClientSide(level), FGASettings.fullShulkerBoxCrafting);
+    // Use the synchronized Carpet rule for previews. The server still validates each take.
+    private static boolean ruleEnabled() {
+        return FullShulkerCraftingPolicy.ruleEnabled(FGASettings.fullShulkerBoxCrafting);
     }
 
-    private static boolean only64Mode(Level level) {
-        return FullShulkerCraftingPolicy.only64Mode(
-                FGACompat.isClientSide(level), FGASettings.fullShulkerBoxCrafting);
+    private static boolean only64Mode() {
+        return FullShulkerCraftingPolicy.only64Mode(FGASettings.fullShulkerBoxCrafting);
     }
     //#endif
 
     /** Returns the authoritative rule state used by click wrappers and result updates. */
     public static boolean enabled(Player player) {
         //#if MC >= 1.21
-        return ruleEnabled(FGACompat.level(player));
+        return ruleEnabled();
         //#else
         //$$ return FGASettings.fullShulkerBoxCrafting;
         //#endif
@@ -128,7 +122,7 @@ public final class FullShulkerBoxCraftingManager {
                                     CraftingContainer crafting, ResultContainer result) {
         if (PROCESSING.contains(crafting)) return;
         //#if MC >= 1.21
-        if (FGACompat.isClientSide(level) || !ruleEnabled(level) || !result.getItem(0).isEmpty()) {
+        if (FGACompat.isClientSide(level) || !ruleEnabled() || !result.getItem(0).isEmpty()) {
             //#else
             //$$ if (FGACompat.isClientSide(level) || !FGASettings.fullShulkerBoxCrafting || !result.getItem(0).isEmpty()) {
             //#endif
@@ -157,7 +151,7 @@ public final class FullShulkerBoxCraftingManager {
 
     public static boolean mayTake(CraftingContainer crafting, Player player) {
         //#if MC >= 1.21
-        if (!ruleEnabled(FGACompat.level(player)) || !PLANS.containsKey(crafting)) return false;
+        if (!ruleEnabled() || !PLANS.containsKey(crafting)) return false;
         //#else
         //$$ if (!FGASettings.fullShulkerBoxCrafting || !PLANS.containsKey(crafting)) return false;
         //#endif
@@ -237,6 +231,14 @@ public final class FullShulkerBoxCraftingManager {
         //#endif
         if (server == null) return;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            //#if MC >= 1.21
+            if (player.containerMenu instanceof StonecutterMenu menu && isShulkerBox(menu.container.getItem(0))) {
+                // Resend the unchanged input after Carpet's rule update so both menus rebuild the list.
+                menu.container.setChanged();
+                menu.broadcastFullState();
+                continue;
+            }
+            //#endif
             player.containerMenu.slotsChanged(FGACompat.inventory(player));
             player.containerMenu.broadcastChanges();
         }
@@ -320,7 +322,7 @@ public final class FullShulkerBoxCraftingManager {
             if (box.isEmpty()) continue;
             //#if MC >= 1.21
             long[] contentTotal = new long[1];
-            ItemStack content = singleContent(box, shulkerSize, contentTotal, only64Mode(level));
+            ItemStack content = singleContent(box, shulkerSize, contentTotal, only64Mode());
             if (content.isEmpty()) {
                 return isShulkerBox(box) ? Analysis.failure(Failure.INVALID_INPUT_BOX) : Analysis.NONE;
             }
@@ -388,8 +390,8 @@ public final class FullShulkerBoxCraftingManager {
         if (recipeOutput.getMaxStackSize() <= 1) return Analysis.failure(Failure.UNSTACKABLE_OUTPUT);
 
         //#if MC >= 1.21
-        boolean allowPartial = !only64Mode(level);
-        int outputStackLimit = only64Mode(level)
+        boolean allowPartial = !only64Mode();
+        int outputStackLimit = only64Mode()
                 ? recipeOutput.getMaxStackSize()
                 : FGASettings.effectiveContainerStackLimit(recipeOutput);
         //#else
@@ -456,7 +458,7 @@ public final class FullShulkerBoxCraftingManager {
         }
         for (RemainderTotal remainder : remainderTotals) {
             //#if MC >= 1.21
-            int stackLimit = only64Mode(level)
+            int stackLimit = only64Mode()
                     ? remainder.item().getMaxStackSize()
                     : FGASettings.effectiveContainerStackLimit(remainder.item());
             //#else
@@ -554,7 +556,10 @@ public final class FullShulkerBoxCraftingManager {
         ItemStack first = ItemStack.EMPTY;
         long total = 0L;
         for (ItemStack stack : contents) {
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty()) {
+                if (only64) return ItemStack.EMPTY;
+                continue;
+            }
             if (first.isEmpty()) first = stack;
             else if (!FGACompat.isSameItemSameTags(first, stack)) return ItemStack.EMPTY;
             if (only64) {
@@ -625,21 +630,21 @@ public final class FullShulkerBoxCraftingManager {
 
     /** Content representative (count 1) when the input qualifies for the current mode, else EMPTY. */
     public static ItemStack stonecutterBoxContent(Level level, ItemStack input) {
-        if (!ruleEnabled(level)) return ItemStack.EMPTY;
+        if (!ruleEnabled() || !isShulkerBox(input)) return ItemStack.EMPTY;
         int shulkerSize = shulkerSize();
         return shulkerSize == 0 ? ItemStack.EMPTY
-                : singleContent(input, shulkerSize, new long[1], only64Mode(level));
+                : singleContent(input, shulkerSize, new long[1], only64Mode());
     }
 
     private static StonecutterAnalysis analyzeStonecutter(Level level, ItemStack input,
                                                           RecipeHolder<StonecutterRecipe> recipe,
                                                           Inventory inventory,
                                                           boolean allowPreviewPlaceholders) {
-        if (!ruleEnabled(level) || recipe == null || inventory == null) return null;
+        if (!ruleEnabled() || recipe == null || inventory == null) return null;
         int shulkerSize = shulkerSize();
         if (shulkerSize == 0) return null;
         long[] totalIn = new long[1];
-        ItemStack content = singleContent(input, shulkerSize, totalIn, only64Mode(level));
+        ItemStack content = singleContent(input, shulkerSize, totalIn, only64Mode());
         if (content.isEmpty() || content.getMaxStackSize() <= 1) return null;
         int required = WoodStonecuttingRecipes.requiredInputCount(recipe);
         if (required <= 0) return null;
@@ -664,7 +669,7 @@ public final class FullShulkerBoxCraftingManager {
                 || !canFitInsideContainer(recipeOutput)) return null;
         if (recipeOutput.getMaxStackSize() <= 1) return null;
 
-        int outputStackLimit = only64Mode(level)
+        int outputStackLimit = only64Mode()
                 ? recipeOutput.getMaxStackSize()
                 : FGASettings.effectiveContainerStackLimit(recipeOutput);
         long outputCapacity = (long) outputStackLimit * shulkerSize;
@@ -676,7 +681,7 @@ public final class FullShulkerBoxCraftingManager {
         }
         if (outputCapacity <= 0 || totalOutputItems <= 0) return null;
         long boxCount;
-        if (only64Mode(level)) {
+        if (only64Mode()) {
             if (totalOutputItems % outputCapacity != 0) return null;
             boxCount = totalOutputItems / outputCapacity;
         } else {
@@ -781,7 +786,7 @@ public final class FullShulkerBoxCraftingManager {
             return StonecutterPrepareResult.BLOCKED;
         }
         ItemStack input = menu.container.getItem(0);
-        if (!ruleEnabled(FGACompat.level(player)) || !isShulkerBox(input)) {
+        if (!ruleEnabled() || !isShulkerBox(input)) {
             PREPARED_STONECUTTER.remove(menu);
             return StonecutterPrepareResult.NONE;
         }
@@ -822,7 +827,7 @@ public final class FullShulkerBoxCraftingManager {
         StonecutterMenu menu = STONECUTTER_INPUT_MENUS.get(inputSlot);
         if (menu == null) return StonecutterCommitResult.passThrough();
         PreparedStonecutterPlan prepared = PREPARED_STONECUTTER.remove(menu);
-        boolean activeBoxInput = ruleEnabled(FGACompat.level(player)) && isShulkerBox(inputSlot.getItem());
+        boolean activeBoxInput = ruleEnabled() && isShulkerBox(inputSlot.getItem());
         if (prepared == null) {
             if (!activeBoxInput) return StonecutterCommitResult.passThrough();
             return recoverStonecutterInvariant(menu, inputSlot, player, takenResult, null,

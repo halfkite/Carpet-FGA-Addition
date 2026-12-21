@@ -5,16 +5,13 @@ final class FullShulkerCraftingPolicy {
     private FullShulkerCraftingPolicy() {
     }
 
-    /**
-     * Clients keep the permissive preview used for servers whose Carpet rules are unknown, while
-     * every logical server (including an integrated server) follows the authoritative rule value.
-     */
-    static boolean ruleEnabled(boolean logicalClient, String ruleValue) {
-        return logicalClient || !"false".equals(ruleValue);
+    // Carpet applies the server's rule to the client. Unknown values must not enable previews.
+    static boolean ruleEnabled(String ruleValue) {
+        return "any".equals(ruleValue) || only64Mode(ruleValue);
     }
 
-    static boolean only64Mode(boolean logicalClient, String ruleValue) {
-        return !logicalClient && "only64".equals(ruleValue);
+    static boolean only64Mode(String ruleValue) {
+        return "only64".equals(ruleValue);
     }
 
     /**

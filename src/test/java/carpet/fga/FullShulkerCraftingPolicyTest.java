@@ -8,16 +8,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FullShulkerCraftingPolicyTest {
     @Test
-    void disabledRuleRemainsDisabledOnAnIntegratedServer() {
-        assertFalse(FullShulkerCraftingPolicy.ruleEnabled(false, "false"));
-        assertTrue(FullShulkerCraftingPolicy.ruleEnabled(true, "false"),
-                "a logical client keeps the permissive server-rule preview");
+    void disabledOrUnknownRuleCannotExposeBoxRecipes() {
+        assertFalse(FullShulkerCraftingPolicy.ruleEnabled("false"));
+        assertFalse(FullShulkerCraftingPolicy.ruleEnabled(null));
+        assertFalse(FullShulkerCraftingPolicy.ruleEnabled("unknown"));
     }
 
     @Test
-    void only64IsAuthoritativeOnTheLogicalServer() {
-        assertTrue(FullShulkerCraftingPolicy.only64Mode(false, "only64"));
-        assertFalse(FullShulkerCraftingPolicy.only64Mode(true, "only64"));
+    void previewAndTakeUseTheSameNormalizedModes() {
+        assertTrue(FullShulkerCraftingPolicy.ruleEnabled("only64"));
+        assertTrue(FullShulkerCraftingPolicy.only64Mode("only64"));
+        assertTrue(FullShulkerCraftingPolicy.ruleEnabled("any"));
+        assertFalse(FullShulkerCraftingPolicy.only64Mode("any"));
     }
 
     @Test

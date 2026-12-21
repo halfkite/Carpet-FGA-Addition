@@ -131,14 +131,15 @@ public abstract class StonecutterMenuFullShulkerMixin {
         StonecutterMenu menu = (StonecutterMenu) (Object) this;
         FullShulkerBoxCraftingManager.clearStonecutterPlan(menu);
         ItemStack stored = LIST_CONTENT.get(menu);
-        if (stored == null) return;
-        ItemStack current = container.getItem(0);
+        ItemStack current = menu.container.getItem(0);
+        // Vanilla rebuilds on item changes, but not on mode or same-colour box changes.
+        if (stored == null && current.getItem() != this.input.getItem()) return;
         ItemStack content = FullShulkerBoxCraftingManager.stonecutterBoxContent(this.level, current);
-        if (content.isEmpty() || !ItemStack.matches(stored, content)) {
+        if (stored == null ? !content.isEmpty() : !ItemStack.matches(stored, content)) {
             LIST_CONTENT.remove(menu);
             this.input = current.copy();
             //#if MC == 1.21.1
-            this.setupRecipeList(container, current);
+            this.setupRecipeList(menu.container, current);
             //#else
             //$$ this.setupRecipeList(current);
             //#endif
