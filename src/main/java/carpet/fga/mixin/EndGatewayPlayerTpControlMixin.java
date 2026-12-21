@@ -38,9 +38,8 @@ public abstract class EndGatewayPlayerTpControlMixin {
     //#if MC >= 1.21.5
     //#if MC >= 1.21.10
     //#if MC == 1.21.10
-    //$$ // 2026-12-06T18:10+08:00 修复：1.21.9 与 1.21.10 共用 JAR，碰撞回调参数不同，按开发或生产方法名唯一匹配
-    //$$ @Inject(method = {"entityInside", "method_9548"}, at = @At("HEAD"), cancellable = true,
-    //$$         remap = false, require = 1, allow = 1)
+    //$$ // Shared with 1.21.9. The refmap would pin the extra boolean added in 1.21.10.
+    //$$ @Inject(method = {"entityInside", "method_9548"}, remap = false, at = @At("HEAD"), cancellable = true)
     //#else
     @Inject(method = "entityInside", at = @At("HEAD"), cancellable = true)
     //#endif

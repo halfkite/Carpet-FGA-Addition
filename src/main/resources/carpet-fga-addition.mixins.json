@@ -160,7 +160,15 @@
         //#endif
         //#if MC >= 1.20.1
         ,"VillagerTradeOnlyMixin",
-        "BrainVillagerPerformanceMixin"
+        //#if MC >= 1.21.1
+        "VillagerFloorMixin",
+        "LoadedPoiStorage",
+        "VillagerPoiSection",
+        "VillagerPoiTicket",
+        "VillagerRestockAccessor"
+        //#else
+        //$$ "BrainVillagerPerformanceMixin"
+        //#endif
         //#endif
         //#if MC >= 1.21 && MC <= 1.21.11
         ,"MerchantOfferAccessor",

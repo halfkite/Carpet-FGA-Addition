@@ -387,6 +387,10 @@ Ranges are `0-16` and default to `1.0`. IDs accept both `minecraft:stone` and `s
 /villagerPerformance wanderingTrader block add|remove|list <block id>
 ```
 
+Both `trade ai` and `trade static` match the custom name or the block below the villager. Static mode also anchors the villager. Trade and gift lists cache matches and misses separately. Renaming, moving to a different block, changing the block type underneath or editing a list invalidates the relevant result. A matching name skips the floor check.
+
+Employed adult trade villagers without a job site try to reserve a compatible, available workstation every 40 game ticks, staggered by UUID. The workstation must be loaded in the same dimension and its center must be less than 1.73 blocks from the villager. Searching stops once bound. Restock eligibility is checked every 20 game ticks on staggered ticks. The site is validated before used offers can be replenished, including daily resets. Missing, incompatible or out-of-reach sites prevent replenishment and restart the search. The gift list alone does not grant restocking.
+
 Changes apply immediately and are saved to the world configuration. In `controlled` mode, a matching custom name or foot block protects the trader; empty lists protect nobody. List commands are paged.
 
 <a id="cmd-fake-player-item-sort"></a>

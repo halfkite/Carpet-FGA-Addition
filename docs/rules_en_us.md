@@ -710,7 +710,8 @@ Unenchanted equipment and other trades are unchanged; only newly generated trade
 
 ### Villager Performance Optimization(villagerPerformanceOptimization) · [Related command](commands_en.md#cmd-villager-performance)
 
-Enables villager performance optimization and controls `/villagerPerformance` permission<br>`false`: disables optimization and the related command<br>`true`: allows all players<br>`ops`: requires OP level 2 or higher<br>`1-4`: sets the minimum command permission level
+Enables villager performance optimization and controls `/villagerPerformance` permission<br>
+Employed adults on the trade list search for a workstation every 40 game ticks on staggered ticks until bound and only validate it when restocking is needed<br>`false`: disables optimization and the related command<br>`true`: allows all players<br>`ops`: requires OP level 2 or higher<br>`1-4`: sets the minimum command permission level
 
 - Type: `Enum`
 - Default: `false`

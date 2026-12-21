@@ -751,6 +751,7 @@ more：允许提升到 `enchantmentLevelLimitIncrease` 设置的等级<br>
 ### 村民性能优化(villagerPerformanceOptimization) · [相关指令](commands.md#cmd-villager-performance)
 
 启用村民性能优化并控制 `/villagerPerformance` 权限<br>
+交易名单内有职业的成年村民在未绑定工作站时每 40 游戏刻错峰寻找，绑定后停止搜索，仅在需要补货时校验工作站<br>
 true：允许所有玩家使用<br>
 ops：需要 OP 2 及以上<br>
 1-4：设置命令的最低权限等级

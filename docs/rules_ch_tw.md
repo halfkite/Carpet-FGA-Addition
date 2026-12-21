@@ -759,6 +759,7 @@ more：允許提升到 `enchantmentLevelLimitIncrease` 設定的等級<br>
 ### 村民效能最佳化(villagerPerformanceOptimization) · [相關指令](commands.md#cmd-villager-performance)
 
 啟用村民效能最佳化並控制 `/villagerPerformance` 許可權<br>
+交易名單內有職業的成年村民在未綁定工作站時每 40 遊戲刻錯峰尋找，綁定後停止搜尋，僅在需要補貨時檢查工作站<br>
 false：關閉最佳化並禁用相關命令<br>
 true：允許所有玩家使用<br>
 ops：需要 OP 2 及以上<br>
