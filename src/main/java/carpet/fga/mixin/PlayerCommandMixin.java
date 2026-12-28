@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 服务端 Mixin：覆盖 PlayerCommand.maxNameLength 方法，
+ * 服务端 Mixin：调整 PlayerCommand.spawn 的名称长度上限，
  * 使用 FGASettings.fakePlayerNameLength 作为假人名字的最大长度。
  */
 @Mixin(value = PlayerCommand.class, remap = false)
@@ -84,7 +84,21 @@ public class PlayerCommandMixin {
     //#endif
     //#endif
 
-    // Carpet 1.20+ 才有 maxNameLength；更早版本保持原版/Carpet 默认名字长度。
+    //#if MC == 26.4
+    //$$ // Carpet v261209 calls maxNameLength, v261219 inlines the limit in spawn.
+    //$$ // Require exactly one matching path across both Carpet releases.
+    //$$ @org.spongepowered.asm.mixin.injection.Group(name = "fgaNameLimit", min = 1, max = 1)
+    //$$ @org.spongepowered.asm.mixin.injection.ModifyConstant(
+    //$$         method = "spawn",
+    //$$         slice = @org.spongepowered.asm.mixin.injection.Slice(
+    //$$                 from = @At(value = "INVOKE", target = "Ljava/lang/String;length()I")),
+    //$$         constant = @org.spongepowered.asm.mixin.injection.Constant(intValue = net.minecraft.SharedConstants.MAX_PLAYER_NAME_LENGTH))
+    //$$ private static int fga$inlineNameLimit(int original) {
+    //$$     return FGASettings.fakePlayerNameLength > 0 ? FGASettings.fakePlayerNameLength : original;
+    //$$ }
+    //$$
+    //$$ @org.spongepowered.asm.mixin.injection.Group(name = "fgaNameLimit", min = 1, max = 1)
+    //#endif
     //#if MC >= 1.20
     @Inject(method = "maxNameLength", at = @At("HEAD"), cancellable = true, remap = false)
     private static void overrideMaxNameLength(MinecraftServer server, CallbackInfoReturnable<Integer> cir) {

@@ -271,6 +271,16 @@ final class FeatureSmokeTestPlanTest {
                             + "Confirm the real Carpet Org inventory command in a client with a Chinese-named fake player "
                             + "as a separate manual check."),
             new SmokePlan(
+                    "fakePlayerNameLengthCarpetCompatibility",
+                    "MC == 26.4 (shared JAR for 26.4 and 26.4.1)",
+                    "26.4",
+                    "MANUAL: disposable dedicated servers, fakePlayerProfilePreload false",
+                    "Run 26.4 and 26.4.1 with Carpet 26.4+v261209, then 26.4.1 with Carpet 26.4.1+v261219. "
+                            + "Try /player FGA_LongFake_0001 spawn at the default limit. Set /carpet fakePlayerNameLength 3 "
+                            + "and try Four and Bob. Raise the limit to 32 and retry FGA_LongFake_0001.",
+                    "All servers start. The default rejects the 17-character name. Limit 3 rejects Four and accepts Bob. "
+                            + "Limit 32 accepts the previously rejected name."),
+            new SmokePlan(
                     "fakePlayerLongNamePlayerInfoEncoding",
                     "MC >= 26.3 modern codec/handshake path; MC < 26.3 keeps the legacy buffer/handshake path",
                     "26.3",
