@@ -1,0 +1,16 @@
+{
+  "curseforge_project_id": "1660840",
+  "files": [
+    {
+      "build_project": "26.4",
+      "curseforge_file_id": "10762208",
+      "github_asset_id": 976643143,
+      "jar_name": "carpet-fga-addition-1.10.6-mc26.4-26.4.1.jar",
+      "sha256": "7784c788e6a80178d4a84430679f38ac6b36bd778a0e704207e0fc0f568ef2a7"
+    }
+  ],
+  "release_commit": "65a45a10928fa3ac97557043ba1503667764aac8",
+  "repository": "halfkite/Carpet-FGA-Addition",
+  "schema": 1,
+  "tag": "1.10.6"
+}
