@@ -246,7 +246,7 @@ public class FGAExtension implements CarpetExtension {
         //#if MC == 1.20.1 || MC == 1.21.1
         MinecartFeatureManager.tick(server);
         //#endif
-        //#if MC >= 1.16.5 && MC <= 26.3
+        //#if MC >= 1.16.5 && MC <= 26.4
         FullShulkerBoxCraftingManager.tick(server);
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
@@ -331,7 +331,7 @@ public class FGAExtension implements CarpetExtension {
         MinecartFeatureManager.clear();
         ItemFrameBlockificationManager.clear();
         //#endif
-        //#if MC >= 1.16.5 && MC <= 26.3
+        //#if MC >= 1.16.5 && MC <= 26.4
         FullShulkerBoxCraftingManager.clear();
         //#endif
         //#if MC >= 1.20.1

@@ -1,4 +1,4 @@
-//#if MC >= 1.16.5 && MC <= 26.3
+//#if MC >= 1.16.5 && MC <= 26.4
 package carpet.fga;
 
 import net.minecraft.core.NonNullList;
@@ -52,7 +52,7 @@ import net.minecraft.core.component.DataComponents;
 //#endif
 
 import java.util.ArrayList;
-//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
 import java.util.ArrayDeque;
 import java.util.Deque;
 //#endif
@@ -78,7 +78,7 @@ public final class FullShulkerBoxCraftingManager {
     private static final Map<CraftingContainer, Plan> PLANS = new WeakHashMap<>();
     private static final Map<CraftingContainer, String> LAST_NOTICE = new WeakHashMap<>();
     private static final Set<CraftingContainer> PROCESSING = new HashSet<>();
-//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
     private static final int MAIN_INVENTORY_SIZE = 36;
     private static final ThreadLocal<Deque<QuickResultContext>> QUICK_RESULT_CONTEXT =
             ThreadLocal.withInitial(ArrayDeque::new);
@@ -165,7 +165,7 @@ public final class FullShulkerBoxCraftingManager {
         return true;
     }
 
-//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
     public static void beginQuickResultClick(Player player) {
         QUICK_RESULT_CONTEXT.get().push(QuickResultContext.capture(player));
     }
@@ -194,7 +194,7 @@ public final class FullShulkerBoxCraftingManager {
         Inventory inventory = FGACompat.inventory(player);
         PROCESSING.add(crafting);
         try {
-//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+//#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
             recordRestockTargets(crafting, player, plan.sourceSlots());
             //#endif
             consumeEmptyBoxes(inventory, plan.consumedEmptyBoxes());
@@ -265,7 +265,7 @@ public final class FullShulkerBoxCraftingManager {
         STONECUTTER_INPUT_MENUS.clear();
         nextStonecutterToken = 0L;
         //#endif
-        //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+        //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
         QUICK_RESULT_CONTEXT.remove();
         //#endif
         //#if MC >= 1.21
@@ -517,7 +517,7 @@ public final class FullShulkerBoxCraftingManager {
                 List.copyOf(outputBoxes), List.copyOf(returnedEmptyBoxes), List.copyOf(emptyBoxes)));
     }
 
-    //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+    //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
     private static void recordRestockTargets(CraftingContainer crafting, Player player,
                                              List<Integer> sourceSlots) {
         Deque<QuickResultContext> contexts = QUICK_RESULT_CONTEXT.get();
@@ -624,7 +624,11 @@ public final class FullShulkerBoxCraftingManager {
     //$$         Level level, ItemStack content) {
     //$$     var recipes = level.recipeAccess().stonecutterRecipes()
     //$$             .selectByInput(FGACompat.copyWithCount(content, 1));
+    //#if MC >= 26.4
+    //$$     return recipes;
+    //#else
     //$$     return FGACompat.isClientSide(level) ? recipes : DeepslateStonecuttingRecipes.filter(recipes);
+    //#endif
     //$$ }
     //#endif
 
@@ -646,7 +650,11 @@ public final class FullShulkerBoxCraftingManager {
         long[] totalIn = new long[1];
         ItemStack content = singleContent(input, shulkerSize, totalIn, only64Mode());
         if (content.isEmpty() || content.getMaxStackSize() <= 1) return null;
+        //#if MC >= 26.4
+        //$$ int required = 1; // Vanilla stonecutting consumes one input per operation
+        //#else
         int required = WoodStonecuttingRecipes.requiredInputCount(recipe);
+        //#endif
         if (required <= 0) return null;
         long crafts = totalIn[0] / required;
         if (crafts <= 0) return null;
@@ -1165,7 +1173,7 @@ public final class FullShulkerBoxCraftingManager {
                         List<ItemStack> returnedEmptyBoxes, List<InventoryBox> consumedEmptyBoxes) {
     }
 
-    //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
+    //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
     private record RestockTarget(int craftingSlot, ItemStack template) {
     }
 

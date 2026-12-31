@@ -87,14 +87,14 @@ public class CarpetFGAAddition implements ModInitializer {
         );
         //#endif
         CarpetServer.manageExtension(new FGAExtension());
-        //#if MC >= 1.21 && MC <= 26.3
+        //#if MC >= 1.21 && MC <= 26.4
         if (net.fabricmc.loader.api.FabricLoader.getInstance().getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT) {
             StonecutterClient.register();
         }
         //#endif
     }
 
-    //#if MC >= 1.21 && MC <= 26.3
+    //#if MC >= 1.21 && MC <= 26.4
     private static final class StonecutterClient {
         static void register() {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

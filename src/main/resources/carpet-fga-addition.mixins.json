@@ -191,9 +191,11 @@
         //#if MC >= 1.20.1 && MC <= 26.2
         ,"VillagerUpgradeWhileTradingMixin"
         //#endif
+        //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.4
+        ,"AbstractContainerMenuFullShulkerMixin"
+        //#endif
         //#if MC == 1.20.1 || MC >= 1.21 && MC <= 26.3
-        ,"AbstractContainerMenuFullShulkerMixin",
-        "MinecraftServerTerrainRegenerationMixin"
+        ,"MinecraftServerTerrainRegenerationMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"ShulkerBoxItemLoadMixin"
@@ -232,8 +234,10 @@
         "EndGatewayPlayerTpControlMixin"
         //#endif
         //#if MC >= 1.20.1 && MC <= 26.3
-        ,"StonecutterMenuWoodInputMixin",
-        "StonecutterResultSlotWoodMixin"
+        ,"StonecutterMenuWoodInputMixin"
+        //#endif
+        //#if MC >= 1.20.1 && MC <= 26.4
+        ,"StonecutterResultSlotWoodMixin"
         //#endif
         //#if MC >= 1.21 && MC <= 26.3
         ,"ClientboundUpdateRecipesDeepslateMixin",
@@ -259,7 +263,7 @@
         //#endif
         //#if MC >= 1.21
         ,"PlayerListUnlimitedPlayersMixin",
-        //#if MC <= 26.3
+        //#if MC <= 26.4
         "StonecutterMenuFullShulkerMixin",
         //#endif
         "GrassBlockAnyFlowerMixin"
@@ -301,7 +305,7 @@
         "MinecartChainInteractionMixin",
         "ServerLevelEntityTickListAccessor"
         //#endif
-        //#if MC >= 1.16.5 && MC <= 26.3
+        //#if MC >= 1.16.5 && MC <= 26.4
         ,"MinecraftServerFullShulkerReloadMixin",
         "CraftingMenuFullShulkerMixin",
         "ResultSlotCraftingAccessor",

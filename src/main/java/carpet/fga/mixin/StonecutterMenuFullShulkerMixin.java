@@ -1,4 +1,4 @@
-//#if MC <= 26.3
+//#if MC <= 26.4
 //#if MC >= 1.21
 package carpet.fga.mixin;
 

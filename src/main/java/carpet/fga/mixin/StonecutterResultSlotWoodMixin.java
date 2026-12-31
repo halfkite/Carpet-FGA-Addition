@@ -1,10 +1,12 @@
-//#if MC >= 1.20.1 && MC <= 26.3
+//#if MC >= 1.20.1 && MC <= 26.4
 package carpet.fga.mixin;
 
 //#if MC >= 1.21
 import carpet.fga.FullShulkerBoxCraftingManager;
 //#endif
+//#if MC <= 26.3
 import carpet.fga.WoodStonecuttingRecipes;
+//#endif
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -29,10 +31,14 @@ abstract class StonecutterResultSlotWoodMixin {
                         inputSlot, player, takenResult);
         if (fullShulker.intercepted()) return fullShulker.removedInput();
         //#endif
+        //#if MC >= 26.4
+        //$$ return inputSlot.remove(amount);
+        //#else
         int required = WoodStonecuttingRecipes.isTwoInputRecipe(inputSlot)
                 ? WoodStonecuttingRecipes.requiredInputCount(inputSlot)
                 : amount;
         return inputSlot.remove(required);
+        //#endif
     }
 }
 //#endif
